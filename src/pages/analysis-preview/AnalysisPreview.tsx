@@ -6,6 +6,7 @@ import { NextPaymentCard } from "@/components/NextPaymentCard";
 import { PeriodPicker } from "@/components/PeriodPicker";
 import { CashflowMonthStatus } from "@/components/MonthlyCashflowTrend";
 import { cashflowMonthSummary } from "@/lib/cashflowMonthSummary";
+import { INSTALLMENT_CLOSING_DAY } from "@/lib/installmentDates";
 import { money } from "@/lib/planningTools";
 import { SurplusSparkline } from "@/overview-proposal/SurplusSparkline";
 import { isDesignPreview } from "@/lib/previewMode";
@@ -75,6 +76,7 @@ export default function AnalysisPreview() {
         <p className="analysis-note"><Wallet size={14} aria-hidden="true" />
           <span>O saldo projetado considera entradas e saídas do mês, incluindo as pendentes.
             {!!totals?.cards && ` Os gastos já incluem ${money(totals.cards)} em parcelas.`}
+            {` Parcelas com vencimento até o dia ${INSTALLMENT_CLOSING_DAY} entram no cálculo do mês anterior.`}
           </span>
         </p>
       </section>

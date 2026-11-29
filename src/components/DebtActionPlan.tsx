@@ -64,7 +64,7 @@ export function DebtActionPlan() {
       </>}
       {scenario.unscheduledCount > 0 && <p className="rounded-lg bg-warning/10 p-3 text-sm text-foreground">{scenario.unscheduledCount} {scenario.unscheduledCount === 1 ? "parcela está atrasada ou sem data válida" : "parcelas estão atrasadas ou sem data válida"} ({money(scenario.unscheduled)}). Elas permanecem no saldo e não são abatidas automaticamente.</p>}
       {scenario.unknownRates > 0 && <p className="text-xs text-muted-foreground">{scenario.unknownRates} {scenario.unknownRates === 1 ? "credor não tem taxa informada" : "credores não têm taxa informada"}; na ordem por juros, {scenario.unknownRates === 1 ? "ele fica" : "eles ficam"} depois dos credores com taxa conhecida.</p>}
-      <p className="text-xs leading-relaxed text-muted-foreground">A projeção considera as parcelas cadastradas como pagas no mês do vencimento e o adicional apenas para credores. Juros futuros, descontos, parcelas mínimas de credores e antecipações não são calculados. Confira se algum pagamento a credor já está no fluxo para evitar contá-lo duas vezes. Datas são estimativas, não pagamentos.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">A projeção usa o mês de referência do Fluxo de Caixa para as parcelas e aplica o adicional apenas aos credores. Juros futuros, descontos, parcelas mínimas de credores e antecipações não são calculados. Confira se algum pagamento a credor já está no fluxo para evitar contá-lo duas vezes. Datas são estimativas, não pagamentos.</p>
       {!scenario.finishPeriod && <p className="text-xs text-muted-foreground">A simulação cobre até 60 meses; pode não haver quitação nesse intervalo ou faltarem dados para calculá-la.</p>}
     </>}
     </div></details>

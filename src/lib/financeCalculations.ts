@@ -1,4 +1,5 @@
 import type { Bank, Installment } from "@/data/financialData";
+import { installmentPeriods } from "./installmentDates";
 
 /** Informational count for a plan; other months may already have their own records. */
 export function remainingInstallments(installment: Installment): number {
@@ -18,19 +19,19 @@ export function remainingBankDebt(bank: Bank): number {
 }
 
 function scheduledCardSpendingForMonth(banks: Bank[], month: number, year: number, includePaidCurrent: boolean): number {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) return 0;
+  const period = year * 12 + month - 1;
   return banks.reduce((total, bank) => {
     if (bank.status === "cancelado") return total;
     return total + bank.installments.reduce((sum, installment) => {
-      const due = new Date(`${installment.dueDate}T00:00:00`);
-      if (Number.isNaN(due.getTime())) return sum;
-      return due.getFullYear() === year && due.getMonth() + 1 === month && (includePaidCurrent || installment.status !== "pago")
+      return installmentPeriods(installment.dueDate)?.reference === period && (includePaidCurrent || installment.status !== "pago")
         ? sum + installment.installmentAmount
         : sum;
     }, 0);
   }, 0);
 }
 
-/** Paid installments still count in the month's total spending. */
+/** Paid installments still count in the cash flow reference month's spending. */
 export function cardSpendingForMonth(banks: Bank[], month: number, year: number): number {
   return scheduledCardSpendingForMonth(banks, month, year, true);
 }

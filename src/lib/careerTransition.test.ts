@@ -3,7 +3,7 @@ import { careerPeriodLabel, careerProjection, DEFAULT_CAREER_PLAN, normalizeCare
 import type { Bank } from "@/data/financialData";
 const start = 2026 * 12 + 11;
 const plan = { ...DEFAULT_CAREER_PLAN, savings: 12000, currentIncome: 5000, monthlyExpenses: 2000, newIncome: 2000, reserveMonths: 6 };
-const bank: Bank = { id: "b", name: "Banco", color: "", glowClass: "", limitTotal: 0, limitUsed: 0, debtFinal: 0, status: "pendente", installments: [{ id: "p", description: "Parcela", totalAmount: 1000, installmentAmount: 1000, currentInstallment: 1, totalInstallments: 1, dueDate: "2027-02-01", status: "pendente" }] };
+const bank: Bank = { id: "b", name: "Banco", color: "", glowClass: "", limitTotal: 0, limitUsed: 0, debtFinal: 0, status: "pendente", installments: [{ id: "p", description: "Parcela", totalAmount: 1000, installmentAmount: 1000, currentInstallment: 1, totalInstallments: 1, dueDate: "2027-02-12", status: "pendente" }] };
 describe("projeção de mudança de trabalho", () => {
   it("inicia no próximo mês, desconta parcelas e preserva uma reserva mínima", () => {
     const before = structuredClone(bank);

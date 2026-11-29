@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import type { Installment } from "@/data/financialData";
 import { useFinanceStore } from "@/stores/financeStore";
 import { buildPurchasePlan, buildRemainingPlan, partitionInstallments } from "@/lib/installmentPlan";
+import { INSTALLMENT_CLOSING_DAY } from "@/lib/installmentDates";
 import { money } from "@/lib/planningTools";
 import { EXPENSE_CATEGORIES } from "@/data/categories";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function CardPurchaseForm({ bankId: initialBankId, initialDate, source, o
       <div><label htmlFor={`${id}-description`} className="text-sm">Descrição da compra</label><Input id={`${id}-description`} value={description} onChange={event => setDescription(event.target.value)} placeholder="Ex.: Notebook" className="min-h-11 text-base" /></div>
       <div><label htmlFor={`${id}-mode`} className="text-sm">Como deseja informar o valor?</label><select id={`${id}-mode`} value={mode} onChange={event => setMode(event.target.value as typeof mode)} className={selectStyle}><option value="installment">Valor de cada parcela</option><option value="total">Valor total da compra</option></select></div>
       <div className="grid grid-cols-2 gap-3"><div><label htmlFor={`${id}-amount`} className="text-sm">{mode === "installment" ? "Valor por parcela (R$)" : "Valor total (R$)"}</label><Input id={`${id}-amount`} type="number" min="0.01" step="0.01" value={amount} onChange={event => setAmount(event.target.value)} className="min-h-11 text-base" /></div><div><label htmlFor={`${id}-count`} className="text-sm">Quantidade de parcelas</label><Input id={`${id}-count`} type="number" min="1" max="120" step="1" value={count} onChange={event => setCount(event.target.value)} className="min-h-11 text-base" /></div></div>
-      <div><label htmlFor={`${id}-date`} className="text-sm">Vencimento da primeira parcela</label><Input id={`${id}-date`} type="date" value={date} onInput={event => setDate(event.currentTarget.value)} onChange={event => setDate(event.target.value)} className="min-h-11 text-base" /></div>
+      <div><label htmlFor={`${id}-date`} className="text-sm">Vencimento da primeira parcela</label><Input id={`${id}-date`} type="date" value={date} onInput={event => setDate(event.currentTarget.value)} onChange={event => setDate(event.target.value)} className="min-h-11 text-base" aria-describedby={`${id}-closing`} /><p id={`${id}-closing`} className="mt-1 text-xs text-muted-foreground">Parcelas que vencem até o dia {INSTALLMENT_CLOSING_DAY} entram no mês anterior do Fluxo de Caixa.</p></div>
       <div><label htmlFor={`${id}-category`} className="text-sm">Categoria</label><select id={`${id}-category`} value={category} onChange={event => setCategory(event.target.value)} className={selectStyle}>{EXPENSE_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></div>
     </>}
     {review && <>

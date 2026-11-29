@@ -1,5 +1,7 @@
 import type { Bank, CashflowMonth } from "@/data/financialData";
 import { cardSpendingForMonth } from "@/lib/financeCalculations";
+import { cashflowPeriod } from "./cashflowMonths";
+import { installmentPeriods } from "./installmentDates";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -61,6 +63,7 @@ export interface PendingPayment {
 
 /** Undated cashflow entries stay undated; payment status is never inferred from the date. */
 export function pendingPayments(month: CashflowMonth, banks: Bank[], today = new Date()): PendingPayment[] {
+  const period = cashflowPeriod(month);
   const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const entries: PendingPayment[] = month.expenses.flatMap((item, index) => item.paid ? [] : [{
     id: `expense-${index}`, title: item.label, source: "Fluxo de caixa", amount: item.amount,
@@ -70,8 +73,8 @@ export function pendingPayments(month: CashflowMonth, banks: Bank[], today = new
     if (bank.status === "cancelado") continue;
     for (const item of bank.installments) {
       if (item.status === "pago") continue;
+      if (period === undefined || installmentPeriods(item.dueDate)?.reference !== period) continue;
       const due = new Date(`${item.dueDate}T00:00:00`);
-      if (Number.isNaN(due.getTime()) || due.getMonth() + 1 !== monthNumber(month.month) || due.getFullYear() !== month.year) continue;
       entries.push({ id: `${bank.id}-${item.id}`, title: item.description, source: bank.name, amount: item.installmentAmount,
         dueDate: item.dueDate, overdue: item.status === "atrasado" || due.getTime() < startOfDay, route: "/carteira" });
     }

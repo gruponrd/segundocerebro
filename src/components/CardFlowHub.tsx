@@ -8,29 +8,25 @@ import type { Bank, Installment } from "@/data/financialData";
 import { BankLogo } from "@/components/BankLogo";
 import { CashflowCategoryIcon } from "@/components/CashflowCategoryIcon";
 import { CashflowPaymentTotals } from "@/components/CashflowPaymentTotals";
-
-const MONTH_MAP: Record<string, number> = {
-  "Janeiro": 1, "Fevereiro": 2, "Março": 3, "Abril": 4, "Maio": 5, "Junho": 6,
-  "Julho": 7, "Agosto": 8, "Setembro": 9, "Outubro": 10, "Novembro": 11, "Dezembro": 12,
-};
+import { cashflowPeriod } from "@/lib/cashflowMonths";
+import { defaultInstallmentDueDate } from "@/lib/cashflowDates";
+import { installmentPeriods } from "@/lib/installmentDates";
 
 /** Central de cartões dentro do Fluxo de Caixa: detalha parcelas do mês por cartão,
  *  permite baixar pagamentos e lançar gastos emergenciais — tudo refletido
  *  automaticamente no saldo usado dos cartões e no saldo final do mês. */
 export function CardFlowHub({ ledger = false }: { ledger?: boolean }) {
   const { banks, currentCashflow, updateInstallment, removeInstallment } = useFinanceStore();
-  const monthNum = MONTH_MAP[currentCashflow.month];
-  const year = currentCashflow.year;
+  const period = cashflowPeriod(currentCashflow);
 
   // Group this month's installments per card
   const perCard = useMemo(() => {
     return banks
       .filter((bank) => bank.status !== "cancelado")
       .map((bank) => {
-        const items = bank.installments.filter((inst) => {
-          const d = new Date(inst.dueDate + "T00:00:00");
-          return d.getMonth() + 1 === monthNum && d.getFullYear() === year;
-        });
+        const items = period === undefined ? [] : bank.installments
+          .filter(inst => installmentPeriods(inst.dueDate)?.reference === period)
+          .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
         const totals = items.reduce((sums, installment) => {
           const cents = Math.round(installment.installmentAmount * 100);
           sums.total += cents;
@@ -40,11 +36,11 @@ export function CardFlowHub({ ledger = false }: { ledger?: boolean }) {
         return { bank, items, ...totals };
       })
       .filter((g) => g.items.length > 0);
-  }, [banks, monthNum, year]);
+  }, [banks, period]);
 
   const grandTotal = perCard.reduce((s, g) => s + g.total, 0);
   const grandOpen = perCard.reduce((s, g) => s + g.open, 0);
-  const purchaseButton = <CardPurchaseButton initialDate={`${year}-${String(monthNum).padStart(2, "0")}-10`}>Lançar compra no cartão</CardPurchaseButton>;
+  const purchaseButton = <CardPurchaseButton initialDate={defaultInstallmentDueDate(currentCashflow)}>Lançar compra no cartão</CardPurchaseButton>;
 
   const togglePaid = (bank: Bank, inst: Installment) => {
     updateInstallment(bank.id, inst.id, { status: inst.status === "pago" ? "pendente" : "pago" });
@@ -86,7 +82,6 @@ export function CardFlowHub({ ledger = false }: { ledger?: boolean }) {
                 const paid = inst.status === "pago";
                 const category = inst.category || suggestCategory(inst.description);
                 const cat = ledger || inst.category ? getCategory(category) : null;
-                const day = new Date(inst.dueDate + "T00:00:00").getDate();
                 return (
                   <div key={inst.id} className="flex items-center gap-2 text-xs group">
                     <Checkbox
@@ -106,7 +101,7 @@ export function CardFlowHub({ ledger = false }: { ledger?: boolean }) {
                         {ledger ? <CashflowCategoryIcon category={category} /> : cat.emoji} {category === "eletronicos" && ledger ? "Eletrônicos" : cat.label}
                       </span>
                     )}
-                    <span className="text-[9px] text-muted-foreground/70 shrink-0">dia {day}</span>
+                    <time className="text-[9px] text-muted-foreground/70 shrink-0" dateTime={inst.dueDate}>{inst.dueDate.slice(8, 10)}/{inst.dueDate.slice(5, 7)}</time>
                     <span className={`text-money shrink-0 ${paid ? "line-through text-muted-foreground" : "text-foreground"}`}>
                       R$ {inst.installmentAmount.toLocaleString("pt-BR")}
                     </span>

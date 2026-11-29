@@ -1,4 +1,5 @@
 import type { Bank, Creditor } from "@/data/financialData";
+import { installmentPeriods } from "./installmentDates";
 
 export type DebtStrategy = "smallest" | "interest" | "custom";
 export interface DebtPlanSettings { monthlyExtra: number; strategy: DebtStrategy; priorityId: string }
@@ -15,19 +16,12 @@ export function normalizeDebtPlan(value: unknown): DebtPlanSettings {
   };
 }
 
-function duePeriod(value: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? year * 12 + month - 1 : null;
-}
 export function saoPauloPeriod(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", month: "numeric", year: "numeric" }).formatToParts(now);
   return Number(parts.find(part => part.type === "year")?.value) * 12 + Number(parts.find(part => part.type === "month")?.value) - 1;
 }
 
-/** Read-only simulation. Scheduled installments are assumed paid on their due month;
+/** Read-only simulation. Scheduled installments are assigned to their cash flow period;
  * extra amounts are applied only to creditors, with no unverified interest or discount. */
 export function simulateDebtPlan(banks: Bank[], creditors: Creditor[], settings: DebtPlanSettings, startPeriod = saoPauloPeriod(), maxMonths = 60) {
   const loans = creditors.map(c => ({ id: c.id, name: c.name, remaining: Math.max(0, cents(c.totalDebt) - cents(c.amountPaid)), rate: typeof c.interestRate === "number" && Number.isFinite(c.interestRate) && c.interestRate >= 0 ? c.interestRate : null })).filter(c => c.remaining > 0);
@@ -39,9 +33,12 @@ export function simulateDebtPlan(banks: Bank[], creditors: Creditor[], settings:
       if (bill.status === "pago") continue;
       const amount = cents(bill.installmentAmount);
       installmentsCents += amount;
-      const due = duePeriod(bill.dueDate);
-      if (due === null || due < startPeriod || bill.status === "atrasado") { unscheduledCents += amount; unscheduledCount++; }
-      else installmentMap.set(due, (installmentMap.get(due) ?? 0) + amount);
+      const period = installmentPeriods(bill.dueDate);
+      if (!period || period.due < startPeriod || bill.status === "atrasado") { unscheduledCents += amount; unscheduledCount++; }
+      else {
+        const reference = Math.max(startPeriod, period.reference);
+        installmentMap.set(reference, (installmentMap.get(reference) ?? 0) + amount);
+      }
     }
   }
   const initialCents = installmentsCents + loans.reduce((sum, c) => sum + c.remaining, 0);

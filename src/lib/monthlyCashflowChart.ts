@@ -1,6 +1,7 @@
 import type { Bank, CashflowItem, CashflowMonth } from "@/data/financialData";
 import { INCOME_CLOSING_DAY, incomeReferencePeriod } from "./cashflowDates";
 import { cashflowPeriod } from "./cashflowMonths";
+import { INSTALLMENT_CLOSING_DAY, installmentPeriods } from "./installmentDates";
 
 export const PAYMENT_SESSION_STORAGE_KEY = "payment-session-income-map-v1";
 export const PAYMENT_SESSIONS = [
@@ -36,13 +37,14 @@ function dateParts(value: string) {
 }
 export function monthlyCashflowChart(month: CashflowMonth, banks: Bank[], sessionMap: PaymentSessionMap = {}, confirmedOnly = false) {
   const monthNum = MONTHS.indexOf(month.month) + 1;
+  const reference = cashflowPeriod(month);
   const days = new Date(Date.UTC(month.year, monthNum, 0)).getUTCDate();
   const entries: DailyCashflowEntry[] = [];
   const add = (entry: DailyCashflowEntry) => { if (Number.isFinite(entry.amount) && entry.amount > 0 && (!confirmedOnly || entry.paid)) entries.push(entry); };
   const flowDay = (item: CashflowItem, index: number, kind: DailyCashflowEntry["kind"]) => {
     if (item.date) {
       const date = dateParts(item.date);
-      if (date && kind === "incomes" && incomeReferencePeriod(item.date) === cashflowPeriod(month) && date.month !== monthNum) {
+      if (date && kind === "incomes" && incomeReferencePeriod(item.date) === reference && date.month !== monthNum) {
         return { day: days + date.day, reference: "Data registrada" };
       }
       return date && date.year === month.year && date.month === monthNum
@@ -60,11 +62,15 @@ export function monthlyCashflowChart(month: CashflowMonth, banks: Bank[], sessio
   for (const bank of banks) {
     if (bank.status === "cancelado") continue;
     for (const item of bank.installments) {
-      const date = dateParts(item.dueDate);
-      if (date?.year === month.year && date.month === monthNum) add({ id: `card:${bank.id}:${item.id}`, label: item.description, amount: item.installmentAmount, kind: "expenses", paid: item.status === "pago", day: date.day, source: bank.name, reference: "Vencimento da parcela" });
+      const period = installmentPeriods(item.dueDate);
+      if (period && period.reference === reference) {
+        const day = period.due === period.reference ? period.day : days + period.day;
+        add({ id: `card:${bank.id}:${item.id}`, label: item.description, amount: item.installmentAmount, kind: "expenses", paid: item.status === "pago", day, source: bank.name, reference: "Vencimento da parcela" });
+      }
     }
   }
-  const closingDays = entries.some(entry => entry.day !== null && entry.day > days) ? INCOME_CLOSING_DAY : 0;
+  const closingDays = entries.reduce((limit, entry) => entry.day !== null && entry.day > days
+    ? Math.max(limit, entry.kind === "incomes" ? INCOME_CLOSING_DAY : INSTALLMENT_CLOSING_DAY) : limit, 0);
   const nextMonth = String(monthNum % 12 + 1).padStart(2, "0");
   const points: DailyCashflowPoint[] = Array.from({ length: days + closingDays }, (_, index) => {
     const day = index + 1;

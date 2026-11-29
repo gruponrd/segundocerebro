@@ -1,6 +1,7 @@
 import type { Bank, CashflowMonth, Creditor } from "@/data/financialData";
 import { cashflowPeriod } from "@/lib/cashflowMonths";
 import { saoPauloPeriod } from "@/lib/debtActionPlan";
+import { installmentPeriods } from "./installmentDates";
 
 const cents = (amount: number) => Number.isFinite(amount) ? Math.max(0, Math.round(amount * 100)) : 0;
 function validDate(value: string | undefined): string | null {
@@ -28,11 +29,12 @@ export function suggestDebtActions(months: CashflowMonth[], banks: Bank[], credi
     if (bank.status === "cancelado") continue;
     for (const item of bank.installments) {
       if (item.status === "pago") continue;
-      const amount = cents(item.installmentAmount), due = validDate(item.dueDate);
-      const dueMonth = due ? Number(due.slice(0,4)) * 12 + Number(due.slice(5,7)) - 1 : null;
-      if (dueMonth === period) cards += amount;
-      if (dueMonth !== null && dueMonth < period) priorCards += amount;
-      if (dueMonth === null) { unaccounted += amount; incompleteCount++; }
+      const amount = cents(item.installmentAmount);
+      const schedule = installmentPeriods(item.dueDate);
+      const due = schedule ? item.dueDate : null;
+      if (schedule?.reference === period) cards += amount;
+      if (schedule && schedule.reference < period) priorCards += amount;
+      if (!schedule) { unaccounted += amount; incompleteCount++; }
       if (!due || due < today || item.status === "atrasado") urgentCards.push({name:bank.name, date:due, amount:amount / 100});
     }
   }

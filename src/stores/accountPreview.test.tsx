@@ -40,8 +40,10 @@ it("loads the cloud copy, isolates edits and reloads current cloud data without 
   localStorage.setItem("fin_user_test-account", original);
   localStorage.setItem("fin_design_account_test-account", JSON.stringify({ salary: 999999 }));
   const first = renderHook(() => ({ auth: useAuth(), store: useFinanceStore() }), { wrapper });
-  await waitFor(() => expect(first.result.current.store.cloudReady).toBe(true));
-  expect(first.result.current.auth.user?.id).toBe("test-account");
+  await waitFor(() => {
+    expect(first.result.current.auth.user?.id).toBe("test-account");
+    expect(first.result.current.store.cloudReady).toBe(true);
+  });
   expect(first.result.current.auth.displayName).toBe("Conta de teste");
   expect(first.result.current.store.salary).not.toBe(999999);
   const month = first.result.current.store.selectedMonth;
@@ -51,9 +53,12 @@ it("loads the cloud copy, isolates edits and reloads current cloud data without 
   expect(account.insert).not.toHaveBeenCalled();
   expect(account.update).not.toHaveBeenCalled();
   first.unmount();
-  const second = renderHook(() => useFinanceStore(), { wrapper });
-  await waitFor(() => expect(second.result.current.cloudReady).toBe(true));
-  expect(second.result.current.cashflowMonths[month].expenses.some(item => item.label === "Somente prévia")).toBe(false);
+  const second = renderHook(() => ({ auth: useAuth(), store: useFinanceStore() }), { wrapper });
+  await waitFor(() => {
+    expect(second.result.current.auth.user?.id).toBe("test-account");
+    expect(second.result.current.store.cloudReady).toBe(true);
+  });
+  expect(second.result.current.store.cashflowMonths[month].expenses.some(item => item.label === "Somente prévia")).toBe(false);
   expect(account.insert).not.toHaveBeenCalled();
   expect(account.update).not.toHaveBeenCalled();
 });

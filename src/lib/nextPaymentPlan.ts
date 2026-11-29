@@ -1,5 +1,6 @@
 import type { Bank, CashflowMonth } from "@/data/financialData";
-import { calendarDate, validCashflowDate } from "@/lib/cashflowDates";
+import { calendarDate } from "@/lib/calendarDate";
+import { validCashflowDate } from "@/lib/cashflowDates";
 
 const cents = (amount: number) => Number.isFinite(amount) ? Math.max(0, Math.round(amount * 100)) : 0;
 

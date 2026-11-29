@@ -40,5 +40,7 @@ describe("datas e comparação de períodos", () => {
     expect(result.ranges[0]).toMatchObject({ incomes: 0, expenses: 40 });
     expect(result.ranges.at(-1)).toMatchObject({ label: "Fechamento · dias 1–7 do mês seguinte", incomes: 100, expenses: 0 });
     expect(result.missingIncome).toBe(0);
+    const card: Bank = { ...bank, installments: [{ ...bank.installments[0], dueDate: "2026-11-11" }] };
+    expect(cashflowPeriods(october, [card], "weekly").ranges.at(-1)).toMatchObject({ label: "Fechamento · dias 1–11 do mês seguinte", incomes: 100, expenses: 30 });
   });
 });

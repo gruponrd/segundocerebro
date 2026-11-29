@@ -1,4 +1,5 @@
 import type { CashflowItem, CashflowMonth } from "@/data/financialData";
+import { calendarDate } from "./calendarDate";
 import { cashflowPeriod, emptyCashflowMonth, mergeCashflowMonths } from "./cashflowMonths";
 
 export const INCOME_CLOSING_DAY = 7;
@@ -11,10 +12,11 @@ export function cashflowDateBounds(month: CashflowMonth) {
   const last = new Date(Date.UTC(month.year, number, 0)).getUTCDate();
   return { min: `${prefix}-01`, max: `${prefix}-${last}`, prefix, last };
 }
-export function calendarDate(date: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-  const parsed = new Date(`${date}T00:00:00Z`);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? parsed : null;
+/** Keep the suggested day 10 inside the selected cash flow period. */
+export function defaultInstallmentDueDate(month: CashflowMonth) {
+  const period = cashflowPeriod(month);
+  const bounds = period === undefined ? null : cashflowDateBounds(emptyCashflowMonth(period + 1));
+  return bounds ? `${bounds.prefix}-10` : undefined;
 }
 
 export function incomeReferencePeriod(date: string): number | null {

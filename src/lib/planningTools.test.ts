@@ -7,8 +7,8 @@ const month = (name: string, year = 2026): CashflowMonth => ({ month: name, year
 const scenario = { startIndex: 0, startingBalance: 0, purchase: 100, installments: 3, incomeChange: 0, expenseReduction: 0 };
 const bank: Bank = { id: "a", name: "Cartão", color: "", glowClass: "", limitTotal: 0, limitUsed: 0, debtFinal: 0, status: "pendente",
   installments: [
-    { id: "paid", description: "Pago", totalAmount: 50, installmentAmount: 50, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-12-01", status: "pago" },
-    { id: "unpaid", description: "Pendente", totalAmount: 25, installmentAmount: 25, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-12-10", status: "pendente" },
+    { id: "paid", description: "Pago", totalAmount: 50, installmentAmount: 50, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-12-12", status: "pago" },
+    { id: "unpaid", description: "Pendente", totalAmount: 25, installmentAmount: 25, currentInstallment: 1, totalInstallments: 1, dueDate: "2027-01-11", status: "pendente" },
   ] };
 
 describe("planejamento sem alterar registros", () => {
@@ -26,9 +26,9 @@ describe("planejamento sem alterar registros", () => {
     expect(rows[0].scenarioNet).toBe(825); // 1000 - 100 - 75 in cards
   });
   it("mostra somente pendências, sem classificar despesas sem data como atrasadas", () => {
-    const result = pendingPayments(month("Dezembro"), [bank, { ...bank, id: "c", status: "cancelado" }], new Date(2026, 11, 11));
+    const result = pendingPayments(month("Dezembro"), [bank, { ...bank, id: "c", status: "cancelado" }], new Date(2027, 0, 12));
     expect(result).toHaveLength(2);
-    expect(result[0]).toMatchObject({ title: "Pendente", amount: 25, overdue: true });
+    expect(result[0]).toMatchObject({ title: "Pendente", amount: 25, dueDate: "2027-01-11", overdue: true });
     expect(result[1]).toMatchObject({ title: "Conta", dueDate: null, overdue: false });
   });
   it("respeita o mês inicial e o saldo hipotético informado", () => {

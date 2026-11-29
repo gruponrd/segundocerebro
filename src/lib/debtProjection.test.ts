@@ -18,17 +18,18 @@ describe("projeção da dívida no mês selecionado", () => {
   it("reduz somente as parcelas registradas até cada mês, inclusive na virada do ano", () => {
     const banks = [bank([bill("2026-10-10"), bill("2026-11-10"), bill("2026-12-10"), bill("2027-01-10"), bill("2027-02-10")])];
     const snapshot = JSON.stringify(banks);
-    expect(debtProjection(banks, [], { month: "Outubro", year: 2026 }, now).remaining).toBe(2000);
-    expect(debtProjection(banks, [], { month: "Novembro", year: 2026 }, now).remaining).toBe(1500);
-    expect(debtProjection(banks, [], { month: "Janeiro", year: 2027 }, now).remaining).toBe(500);
+    expect(debtProjection(banks, [], { month: "Outubro", year: 2026 }, now).remaining).toBe(1500);
+    expect(debtProjection(banks, [], { month: "Novembro", year: 2026 }, now).remaining).toBe(1000);
+    expect(debtProjection(banks, [], { month: "Dezembro", year: 2026 }, now).remaining).toBe(500);
+    expect(debtProjection(banks, [], { month: "Janeiro", year: 2027 }, now).remaining).toBe(0);
     expect(debtProjection(banks, [], { month: "Fevereiro", year: 2027 }, now).remaining).toBe(0);
-    expect(debtProjection(banks, [], { month: "Outubro", year: 2026 }, now).remaining).toBe(2000);
+    expect(debtProjection(banks, [], { month: "Outubro", year: 2026 }, now).remaining).toBe(1500);
     expect(JSON.stringify(banks)).toBe(snapshot);
   });
 
   it("não abate duas vezes parcelas pagas nem considera cartões cancelados", () => {
     const cancelled = { ...bank([bill("2026-11-12", 999)]), status: "cancelado" as const };
-    const result = debtProjection([bank([bill("2026-10-10", 500, "pago"), bill("2026-11-10"), bill("2026-12-10")]), cancelled], [], { month: "Novembro", year: 2026 }, now);
+    const result = debtProjection([bank([bill("2026-10-10", 500, "pago"), bill("2026-11-10"), bill("2026-12-12")]), cancelled], [], { month: "Novembro", year: 2026 }, now);
     expect(result).toMatchObject({ currentDebt: 1000, projectedPayments: 500, remaining: 500 });
   });
 

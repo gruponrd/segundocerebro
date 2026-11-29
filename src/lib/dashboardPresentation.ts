@@ -2,6 +2,7 @@ import type { Bank, CashflowMonth } from "@/data/financialData";
 import { cardSpendingForMonth } from "@/lib/financeCalculations";
 import { monthNumber } from "@/lib/planningTools";
 import { cashflowPeriod } from "@/lib/cashflowMonths";
+import { installmentPeriods } from "@/lib/installmentDates";
 
 /** Only extend this summary through registered unpaid bills, never blank calendar months. */
 export function surplusProjectionHorizon(months: CashflowMonth[], banks: Bank[], selectedIndex: number): number {
@@ -16,8 +17,8 @@ export function surplusProjectionHorizon(months: CashflowMonth[], banks: Bank[],
     if (bank.status === "cancelado") continue;
     for (const installment of bank.installments) {
       if (installment.status === "pago" || installment.installmentAmount <= 0) continue;
-      const due = new Date(`${installment.dueDate}T00:00:00`);
-      if (!Number.isNaN(due.getTime())) end = Math.max(end, due.getFullYear() * 12 + due.getMonth());
+      const period = installmentPeriods(installment.dueDate);
+      if (period) end = Math.max(end, period.reference);
     }
   }
   return end - start;

@@ -13,17 +13,18 @@ const month: CashflowMonth = { month: "Outubro", year: 2026, incomes: [
   { label: "Viagem 3x", amount: 15 },
 ] };
 const bank: Bank = { id: "card", name: "Cartão", color: "", glowClass: "", status: "pendente", limitTotal: 2000, limitUsed: 0, debtFinal: 0, installments: [
-  { id: "bill", description: "Compra", dueDate: "2026-10-10", installmentAmount: 50.75, totalAmount: 100, currentInstallment: 1, totalInstallments: 2, status: "pendente" },
+  { id: "bill", description: "Compra", dueDate: "2026-10-12", installmentAmount: 50.75, totalAmount: 100, currentInstallment: 1, totalInstallments: 2, status: "pendente" },
   { id: "paid", description: "Pago", dueDate: "2026-10-20", installmentAmount: 10, totalAmount: 10, currentInstallment: 1, totalInstallments: 1, status: "pago" },
-  { id: "next", description: "Compra", dueDate: "2026-11-10", installmentAmount: 49.25, totalAmount: 100, currentInstallment: 2, totalInstallments: 2, status: "pendente" },
+  { id: "next", description: "Compra", dueDate: "2026-11-11", installmentAmount: 49.25, totalAmount: 100, currentInstallment: 2, totalInstallments: 2, status: "pendente" },
 ] };
 describe("gráfico diário por mês", () => {
   it("inclui o calendário inteiro e concilia com o Fluxo incluindo cartões pagos", () => {
     const before = structuredClone({ month, bank });
     const chart = monthlyCashflowChart(month, [bank]);
-    expect(chart.points).toHaveLength(31);
+    expect(chart.points).toHaveLength(42);
     expect(chart.points[4].incomes).toBe(1000.01);
-    expect(chart.points[9].expenses).toBe(83);
+    expect(chart.points[9].expenses).toBe(32.25);
+    expect(chart.points[11].expenses).toBe(50.75);
     expect(chart.points[19]).toMatchObject({ incomes: 200, expenses: 10 });
     expect(chart.totalIncome).toBe(1220.01);
     expect(chart.totalExpense).toBe(month.expenses.reduce((sum, i) => sum + i.amount, 0) + cardSpendingForMonth([bank], 10, 2026));
@@ -33,8 +34,8 @@ describe("gráfico diário por mês", () => {
   it("troca o mês e o ano sem projetar parcelas nem carregar valores de outro mês", () => {
     const next = monthlyCashflowChart({ month: "Novembro", year: 2026, incomes: [], expenses: [] }, [bank]);
     expect(next.points).toHaveLength(30);
-    expect(next.totalExpense).toBe(49.25);
-    expect(next.points[9].expenses).toBe(49.25);
+    expect(next.totalExpense).toBe(0);
+    expect(monthlyCashflowChart(month, [bank]).points[41]).toMatchObject({ label: "11/11", expenses: 49.25 });
     expect(monthlyCashflowChart({ month: "Outubro", year: 2027, incomes: [], expenses: [] }, [bank]).totalExpense).toBe(0);
   });
   it("filtra confirmados sem retirar pagamentos do total previsto", () => {
@@ -42,7 +43,7 @@ describe("gráfico diário por mês", () => {
     expect(chart.totalIncome).toBe(1000.01);
     expect(chart.totalExpense).toBe(42.25);
     expect(chart.entries.every(entry => entry.paid)).toBe(true);
-    expect(monthlyCashflowChart(month, [bank]).totalExpense).toBe(208);
+    expect(monthlyCashflowChart(month, [bank]).totalExpense).toBe(257.25);
   });
   it("mantém sem dia os valores sem referência e ignora números ambíguos", () => {
     const chart = monthlyCashflowChart(month, []);

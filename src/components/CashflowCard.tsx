@@ -10,7 +10,8 @@ import { CashflowPaymentTotals } from "@/components/CashflowPaymentTotals";
 import { CardPurchaseButton } from "@/components/CardPurchaseForm";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { useFinanceStore } from "@/stores/financeStore";
-import { displayCashflowDate, shortCashflowDate, validCashflowDate } from "@/lib/cashflowDates";
+import { defaultInstallmentDueDate, displayCashflowDate, shortCashflowDate, validCashflowDate } from "@/lib/cashflowDates";
+import { unpaidCardSpendingForMonth } from "@/lib/financeCalculations";
 import { CashflowDateInput } from "@/components/CashflowDateInput";
 import { CashflowCategoryIcon } from "@/components/CashflowCategoryIcon";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -420,20 +421,10 @@ export function CashflowCard({
   // Live (caixa real): o mês nasce negativo com todas as obrigações e vai sendo
   // abatido conforme as entradas são efetivamente recebidas (check nas Entradas).
   const live = useMemo(() => {
-    const MONTHS: Record<string, number> = {
-      "Janeiro": 1, "Fevereiro": 2, "Março": 3, "Abril": 4, "Maio": 5, "Junho": 6,
-      "Julho": 7, "Agosto": 8, "Setembro": 9, "Outubro": 10, "Novembro": 11, "Dezembro": 12,
-    };
-    const m = MONTHS[cashflow.month];
-    const y = cashflow.year;
     const received = cashflow.incomes.filter((i) => i.paid).reduce((s, i) => s + i.amount, 0);
     const paidManual = cashflow.expenses.filter((e) => e.paid).reduce((s, e) => s + e.amount, 0);
-    const paidCard = banks.reduce((t, b) => t + b.installments
-      .filter((inst) => {
-        const d = new Date(inst.dueDate + "T00:00:00");
-        return d.getMonth() + 1 === m && d.getFullYear() === y && inst.status === "pago";
-      })
-      .reduce((s, inst) => s + inst.installmentAmount, 0), 0);
+    const openCard = unpaidCardSpendingForMonth(banks, monthNumber(cashflow.month), cashflow.year);
+    const paidCard = Math.round((cardExpensesForMonth - openCard) * 100) / 100;
     const obligations = manualExpenses + cardExpensesForMonth;
     return {
       received,
@@ -449,7 +440,7 @@ export function CashflowCard({
     return <section className="flow-ledger" aria-labelledby="flow-ledger-title">
       <div className="flow-ledger-heading">
         <h2 id="flow-ledger-title">Lançamentos do mês</h2>
-        <CardPurchaseButton initialDate={`${cashflow.year}-${String(monthNumber(cashflow.month)).padStart(2, "0")}-10`}>
+        <CardPurchaseButton initialDate={defaultInstallmentDueDate(cashflow)}>
           Lançar compra no cartão
         </CardPurchaseButton>
       </div>

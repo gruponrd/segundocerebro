@@ -1,5 +1,6 @@
 import type { Bank } from "@/data/financialData";
 import { saoPauloPeriod } from "@/lib/debtActionPlan";
+import { installmentPeriods } from "./installmentDates";
 
 export interface CareerPlan {
   savings: number; currentIncome: number; monthlyExpenses: number; newIncome: number;
@@ -22,10 +23,9 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], withInsurance 
       if (item.status === "pago") continue;
       if (!Number.isFinite(item.installmentAmount) || item.installmentAmount < 0) { unknown++; continue; }
       if (item.installmentAmount === 0) continue;
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(item.dueDate);
-      const day = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-      if (!m || !day || day.getUTCFullYear() !== +m[1] || day.getUTCMonth() + 1 !== +m[2] || day.getUTCDate() !== +m[3]) { unknown++; continue; }
-      const period = +m[1] * 12 + +m[2] - 1;
+      const schedule = installmentPeriods(item.dueDate);
+      if (!schedule) { unknown++; continue; }
+      const period = schedule.reference;
       if (period <= nowPeriod || item.status === "atrasado") overdue += cents(item.installmentAmount);
       else scheduled.set(period, (scheduled.get(period) ?? 0) + cents(item.installmentAmount));
     }

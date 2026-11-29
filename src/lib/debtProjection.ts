@@ -1,5 +1,6 @@
 import type { Bank, CashflowMonth, Creditor } from "@/data/financialData";
 import { cashflowPeriod } from "./cashflowMonths";
+import { installmentPeriods } from "./installmentDates";
 
 /** A read-only scenario: pending bills stay pending in storage. */
 export function debtProjection(banks: Bank[], creditors: Creditor[], month: Pick<CashflowMonth, "month" | "year">, now = new Date()) {
@@ -18,14 +19,9 @@ export function debtProjection(banks: Bank[], creditors: Creditor[], month: Pick
       const amount = Math.round(bill.installmentAmount * 100);
       cards += amount;
       if (bank.category === "emprestimo_credito") loans += amount;
-      const due = /^(\d{4})-(\d{2})-(\d{2})$/.exec(bill.dueDate);
-      if (!due) continue;
-      const year = Number(due[1]), monthIndex = Number(due[2]) - 1, day = Number(due[3]);
-      const date = new Date(Date.UTC(year, monthIndex, day));
-      if (date.getUTCFullYear() !== year || date.getUTCMonth() !== monthIndex || date.getUTCDate() !== day) continue;
-      const period = year * 12 + monthIndex;
+      const period = installmentPeriods(bill.dueDate);
       // Arrears before the current month never disappear just by moving the selector.
-      if (isProjection && period >= current && period <= selected) {
+      if (isProjection && period && period.due >= current && period.reference <= selected) {
         scheduled += amount;
         if (bank.category === "emprestimo_credito") scheduledLoans += amount;
       }

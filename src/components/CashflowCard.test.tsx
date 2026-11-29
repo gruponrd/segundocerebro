@@ -33,16 +33,16 @@ function expectTotals(label: string, total: number, open: number) {
 
 it("mostra o total e o saldo em aberto de cada grupo e atualiza após confirmar pagamento", () => {
   const settled = bank("Cartão quitado", [installment("Compra paga", 500, "pago")]);
-  const late = installment("Compra atrasada", 500, "atrasado");
-  const next = installment("Compra de dezembro", 321, "pendente", "2026-12-15");
+  const closing = installment("Compra do fechamento", 500, "pendente", "2026-12-11");
+  const next = installment("Compra de dezembro", 321, "pendente", "2026-12-12");
   const archived = bank("Cartão cancelado", [installment("Compra excluída do fluxo", 100, "pendente")], "cancelado");
   const updateInstallment = vi.fn();
   const setCards = (status: Installment["status"]) => fixture.useFinanceStore.mockReturnValue({
     currentCashflow: month,
-    banks: [settled, bank("Cartão em aberto", [{ ...late, status }, next]), archived],
+    banks: [settled, bank("Cartão em aberto", [{ ...closing, status }, next]), archived],
     updateInstallment,
   });
-  setCards("atrasado");
+  setCards("pendente");
   const props = {
     presentation: "ledger" as const, cashflow: month, monthIndex: 0, totalIncome: 0, totalExpense: 1850,
     cardExpensesForMonth: 1000, expectedBalance: -1850, canPrev: false, canNext: false,
@@ -54,12 +54,14 @@ it("mostra o total e o saldo em aberto de cada grupo e atualiza após confirmar 
   expectTotals("Valores da Central de Cartões", 1000, 500);
   expectTotals("Valores de Cartão quitado", 500, 0);
   expectTotals("Valores de Cartão em aberto", 500, 500);
+  expect(screen.getByText("11/12")).toHaveAttribute("datetime", closing.dueDate);
+  expect(screen.queryByText(next.description)).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Valores de Cartão cancelado")).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Moradia" }));
   expectTotals("Valores de saídas diretas", 800.25, 300.25);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Confirmar pagamento da parcela de Compra atrasada" }));
-  expect(updateInstallment).toHaveBeenCalledWith("Cartão em aberto", late.id, { status: "pago" });
+  fireEvent.click(screen.getByRole("checkbox", { name: "Confirmar pagamento da parcela de Compra do fechamento" }));
+  expect(updateInstallment).toHaveBeenCalledWith("Cartão em aberto", closing.id, { status: "pago" });
   setCards("pago");
   page.rerender(<CashflowCard {...props} />);
   expectTotals("Valores da Central de Cartões", 1000, 0);

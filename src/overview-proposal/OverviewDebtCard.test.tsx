@@ -9,7 +9,7 @@ import { OverviewDebtCard } from "./OverviewDebtCard";
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 it("mostra o valor de empréstimos separado dos cartões no mês atual e na projeção", () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-30T12:00:00Z"));
-  const banks: Bank[] = [{ id: "loan", name: "Crédito", category: "emprestimo_credito", color: "", glowClass: "", limitTotal: 1000, limitUsed: 1000, debtFinal: 1000, status: "pendente", installments: ["2026-10-10", "2026-12-10"].map(dueDate => ({ id: dueDate, description: "Parcela", totalAmount: 1000, installmentAmount: 500, currentInstallment: 1, totalInstallments: 2, dueDate, status: "pendente" })) }];
+  const banks: Bank[] = [{ id: "loan", name: "Crédito", category: "emprestimo_credito", color: "", glowClass: "", limitTotal: 1000, limitUsed: 1000, debtFinal: 1000, status: "pendente", installments: ["2026-10-12", "2027-01-11"].map(dueDate => ({ id: dueDate, description: "Parcela", totalAmount: 1000, installmentAmount: 500, currentInstallment: 1, totalInstallments: 2, dueDate, status: "pendente" })) }];
   const ui = (month: string) => <MemoryRouter><OverviewDebtCard banks={banks} creditors={[]} month={{ month, year: 2026, incomes: [], expenses: [] }} /></MemoryRouter>;
   const view = render(ui("Outubro"));
   let card = screen.getByRole("region", { name: "Dívida total em aberto" });
@@ -22,7 +22,7 @@ it("mostra o valor de empréstimos separado dos cartões no mês atual e na proj
 });
 it("atualiza o saldo e os subtotais ao trocar o mês e ao confirmar um pagamento", () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-10-30T12:00:00Z"));
-  const banks: Bank[] = [{ id: "b", name: "Cartão", color: "", glowClass: "", limitTotal: 10000, limitUsed: 1500, debtFinal: 1500, status: "pendente", installments: ["2026-10-10", "2026-11-10", "2026-12-10"].map(dueDate => ({ id: dueDate, description: "Compra", totalAmount: 1500, installmentAmount: 500, currentInstallment: 1, totalInstallments: 3, dueDate, status: "pendente" })) }];
+  const banks: Bank[] = [{ id: "b", name: "Cartão", color: "", glowClass: "", limitTotal: 10000, limitUsed: 1500, debtFinal: 1500, status: "pendente", installments: ["2026-10-12", "2026-11-12", "2026-12-12"].map(dueDate => ({ id: dueDate, description: "Compra", totalAmount: 1500, installmentAmount: 500, currentInstallment: 1, totalInstallments: 3, dueDate, status: "pendente" })) }];
   const month = (name: string): CashflowMonth => ({ month: name, year: 2026, incomes: [], expenses: [] });
   const ui = (name: string) => <MemoryRouter><OverviewDebtCard banks={banks} creditors={[]} month={month(name)} /></MemoryRouter>;
   const view = render(ui("Outubro"));

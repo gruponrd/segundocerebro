@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Bank, CashflowMonth } from "@/data/financialData";
 import { buildBalanceProjection, parseSavingsGoal, surplusProjectionHorizon } from "./dashboardPresentation";
 const month = (name: string, income: number, expense = 0, year = 2026): CashflowMonth => ({ month: name, year, incomes: [{ label: "Receita prevista", amount: income }], expenses: [{ label: "Despesa", amount: expense, paid: true }] });
-const card: Bank = { id: "test", name: "Teste", color: "", glowClass: "", limitTotal: 1000, limitUsed: 100, debtFinal: 100, status: "pendente", installments: [{ id: "i", description: "Compra", totalAmount: 100, installmentAmount: 100, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-12-10", status: "pago" }] };
+const card: Bank = { id: "test", name: "Teste", color: "", glowClass: "", limitTotal: 1000, limitUsed: 100, debtFinal: 100, status: "pendente", installments: [{ id: "i", description: "Compra", totalAmount: 100, installmentAmount: 100, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-12-12", status: "pago" }] };
 describe("projeção do dashboard sem alterar lançamentos", () => {
   it("permite escolher o prazo, preserva centavos e limita horizontes inválidos", () => {
     const months = [month("Dezembro", 100.10, 10)];
@@ -75,6 +75,13 @@ describe("prazo da sobra conforme contas a pagar", () => {
     expect(surplusProjectionHorizon(months, [], 0)).toBe(3);
     expect(surplusProjectionHorizon(months, [], 1)).toBe(0);
     expect(surplusProjectionHorizon([], [], 0)).toBe(0);
+  });
+  it("encerra a projeção em dezembro para uma parcela com vencimento em 11 de janeiro", () => {
+    const months = [month("Novembro", 1000), month("Dezembro", 1000), month("Janeiro", 1000, 0, 2027)];
+    const unpaid: Bank = { ...card, installments: [{ ...card.installments[0], dueDate: "2027-01-11", status: "pendente" }] };
+    expect(surplusProjectionHorizon(months, [unpaid], 0)).toBe(1);
+    const rows = buildBalanceProjection(months, [unpaid], 1, 1, true);
+    expect(rows.map(row => row.net)).toEqual([900, 1000]);
   });
 });
 describe("validação da meta", () => {

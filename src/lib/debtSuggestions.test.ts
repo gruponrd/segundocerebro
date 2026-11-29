@@ -9,7 +9,7 @@ const creditors = [{id:"a",name:"Baixa",totalDebt:3000,amountPaid:0,interestRate
 describe("debt recommendations", () => {
   it("considers pending entries, pending expenses and unpaid card installments once, less reserve", () => {
     const m=month([{label:"a",amount:1000,paid:true},{label:"b",amount:3000,paid:false}],[{label:"x",amount:500,paid:true},{label:"y",amount:1000,paid:false}]);
-    const banks=[bank([bill("2026-11-20",500),bill("2026-11-21",300,"pago"),bill("2026-12-10",400)])];
+    const banks=[bank([bill("2026-12-11",500),bill("2026-11-21",300,"pago"),bill("2026-12-12",400)])];
     const original=JSON.stringify({m,banks,creditors});
     expect(suggestDebtActions([m],banks,creditors,200,now)).toMatchObject({pendingIncome:3000,pendingExpense:1000,cards:500,pendingOut:1500,projectedDifference:1500,reserve:200,suggestedExtra:1300,priority:{name:"Alta"},incompleteCount:0});
     expect(JSON.stringify({m,banks,creditors})).toBe(original);

@@ -23,5 +23,5 @@ export function cashflowPeriods(month: CashflowMonth, banks: Bank[], mode: "week
     else if (entry.kind === "incomes") missingIncome += cents;
     else missingExpense += cents;
   }
-  return { ranges: ranges.map(row => ({ ...row, label: row.from > chart.days ? "Fechamento · dias 1–7 do mês seguinte" : `Dias ${row.from}–${row.to}`, incomes: row.incomes / 100, expenses: row.expenses / 100 })), missingIncome: missingIncome / 100, missingExpense: missingExpense / 100 };
+  return { ranges: ranges.map(row => ({ ...row, label: row.from > chart.days ? `Fechamento · dias 1–${row.to - chart.days} do mês seguinte` : `Dias ${row.from}–${row.to}`, incomes: row.incomes / 100, expenses: row.expenses / 100 })), missingIncome: missingIncome / 100, missingExpense: missingExpense / 100 };
 }

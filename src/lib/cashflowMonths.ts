@@ -1,4 +1,5 @@
 import type { Bank, CashflowMonth } from "@/data/financialData";
+import { installmentPeriods } from "./installmentDates";
 
 const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -27,8 +28,8 @@ export function extendCashflowMonths(stored: CashflowMonth[], banks: Bank[], now
   for (const bank of banks) {
     if (bank.status === "cancelado") continue;
     for (const installment of bank.installments) {
-      const due = new Date(`${installment.dueDate}T00:00:00`);
-      if (!Number.isNaN(due.getTime())) periods.push(due.getFullYear() * 12 + due.getMonth());
+      const period = installmentPeriods(installment.dueDate);
+      if (period) periods.push(period.reference, period.due);
     }
   }
   const start = Math.min(current, ...periods);
