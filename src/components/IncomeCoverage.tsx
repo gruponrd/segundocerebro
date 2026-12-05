@@ -49,11 +49,8 @@ export function IncomeCoverage() {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="flex items-center gap-2 text-lg">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${overall.color}20` }}>
-              <overall.Icon className="w-5 h-5" style={{ color: overall.color }} />
-            </div>
             <div>
-              <div>Cobertura de Renda</div>
+              <div>Cobertura da renda</div>
               <p className="text-xs text-muted-foreground font-normal">Próximos 3 meses</p>
             </div>
           </CardTitle>
@@ -72,7 +69,7 @@ export function IncomeCoverage() {
             <p className="text-2xl font-bold text-money" style={{ color: overall.color }}>
               {(overall.ratio * 100).toFixed(0)}%
             </p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">cobertura</p>
+            <p className="text-xs text-muted-foreground ">cobertura</p>
           </div>
         </div>
 

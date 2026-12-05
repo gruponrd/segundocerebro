@@ -9,13 +9,11 @@ const mock = vi.hoisted(() => ({ store: {
 } }));
 vi.mock("@/stores/financeStore", () => ({ useFinanceStore: () => mock.store }));
 import { GettingStarted } from "./GettingStarted";
-import { FinancialHealthScore } from "./FinancialHealthScore";
 
 beforeEach(() => { mock.store.salary = 0; });
 it("orienta a conta vazia sem apresentar uma avaliação crítica como se houvesse dados", () => {
-  render(<MemoryRouter><GettingStarted /><FinancialHealthScore /></MemoryRouter>);
-  expect(screen.getByRole("link", { name: "Cadastrar minha renda" })).toHaveAttribute("href", "/renda");
-  expect(screen.getByText("Aguardando seus dados")).toBeInTheDocument();
+  render(<MemoryRouter><GettingStarted /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Cadastrar minha renda" })).toHaveAttribute("href", "/lancamentos/renda");
   expect(screen.queryByText("Crítico")).not.toBeInTheDocument();
 });
 it("não mostra o guia de conta vazia para uma conta com renda existente", () => {

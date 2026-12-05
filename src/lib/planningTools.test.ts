@@ -31,6 +31,15 @@ describe("planejamento sem alterar registros", () => {
     expect(result[0]).toMatchObject({ title: "Pendente", amount: 25, dueDate: "2027-01-11", overdue: true });
     expect(result[1]).toMatchObject({ title: "Conta", dueDate: null, overdue: false });
   });
+  it("mantém faturas atrasadas de meses anteriores na lista do mês atual", () => {
+    const late: Bank = { ...bank, installments: [
+      { id: "late", description: "Fatura outubro", totalAmount: 300, installmentAmount: 300, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-10-20", status: "pendente" },
+      { id: "early", description: "Antecipada", totalAmount: 10, installmentAmount: 10, currentInstallment: 1, totalInstallments: 1, dueDate: "2026-11-20", status: "pendente" },
+    ] };
+    const result = pendingPayments(month("Dezembro"), [late], new Date(2026, 10, 10));
+    expect(result.map(item => item.title)).toEqual(["Fatura outubro", "Conta"]);
+    expect(result[0]).toMatchObject({ overdue: true, carriedOver: true });
+  });
   it("respeita o mês inicial e o saldo hipotético informado", () => {
     const rows = projectScenario([month("Novembro"), month("Dezembro")], [], { ...scenario, startIndex: 1, startingBalance: 500, purchase: 0 });
     expect(rows).toHaveLength(1);

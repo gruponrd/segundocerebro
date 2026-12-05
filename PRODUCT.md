@@ -12,7 +12,7 @@ Pessoas que organizam suas finanças pessoais e seus objetivos. O proprietário 
 
 ## Product Purpose
 
-Segundo Cérebro reúne receitas, despesas, compras e parcelas de cartões, dívidas e objetivos para acompanhar os compromissos e a sobra prevista de cada período. Também inclui desejos, rotina e LifeGame.
+Segundo Cérebro reúne receitas, despesas, compras e parcelas de cartões, dívidas e objetivos para acompanhar os compromissos e a sobra prevista de cada período. Também inclui desejos e LifeGame.
 
 ## Operating Context
 
@@ -40,7 +40,7 @@ Em 17/10/2026, após a revisão de espaçamentos, o usuário autorizou a publica
 
 Em 17/10/2026, o usuário pediu para retomar a prévia anterior mostrada nas capturas: navegação lateral, saldo projetado no topo, gráficos de entradas/saídas e sobra mensal lado a lado, três indicadores abaixo e fluxo com Central de Cartões. Essa é novamente a base de trabalho visual, nas rotas `/` e `/fluxo` do modo design. Régua e Essencial são alternativas separadas de avaliação, não substituem essa base. A escolha não autoriza publicação nem alteração de dados.
 
-Código e prévia local existentes; PREVIA-VISUAL.md registra escopo e verificações da revisão anterior. As referências visuais enviadas pelo usuário orientam o estilo, sem cópia literal. Dados de exemplo identificados como demonstrativos não comprovam a situação financeira real do usuário.
+Código e prévia local existentes; docs/historico/PREVIA-VISUAL.md registra escopo e verificações da revisão anterior. As referências visuais enviadas pelo usuário orientam o estilo, sem cópia literal. Dados de exemplo identificados como demonstrativos não comprovam a situação financeira real do usuário.
 
 ## Product Principles
 

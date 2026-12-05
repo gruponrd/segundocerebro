@@ -46,7 +46,7 @@ function CardColumn({ bank, onOpen }: { bank: Bank; onOpen?: () => void }) {
         />
         <div className="relative flex items-start justify-between">
           <div className="min-w-0">
-            <p className="text-[9px] uppercase tracking-[0.2em] opacity-60">{bankCategoryLabel(bank.category)}</p>
+            <p className="text-[11px]  opacity-60">{bankCategoryLabel(bank.category)}</p>
             <h3 className="text-lg font-bold tracking-wide truncate">{onOpen ? <button type="button" onClick={onOpen} aria-label={`Abrir detalhes de ${bank.name}`} className="min-h-10 max-w-full truncate text-left underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-current">{bank.name}</button> : bank.name}</h3>
           </div>
           {bank.logoDataUrl ? <BankLogo bank={bank} size="md" decorative /> : <Wifi className="w-4 h-4 opacity-40 rotate-90 shrink-0" />}
@@ -77,22 +77,22 @@ function CardColumn({ bank, onOpen }: { bank: Bank; onOpen?: () => void }) {
       {/* KPIs */}
       <div className="grid grid-cols-3 divide-x divide-border/40 border-b border-border/40">
         <div className="p-2.5 text-center">
-          <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Por mês</p>
+          <p className="text-[11px]  text-muted-foreground">Por mês</p>
           <p className="text-sm font-bold text-money text-foreground">R$ {brl(monthly)}</p>
         </div>
         <div className="p-2.5 text-center">
-          <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Em aberto</p>
+          <p className="text-[11px]  text-muted-foreground">Em aberto</p>
           <p className="text-sm font-bold text-money text-foreground">{open.length}</p>
         </div>
         <div className="p-2.5 text-center">
-          <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Dívida</p>
+          <p className="text-[11px]  text-muted-foreground">Dívida</p>
           <p className="text-sm font-bold text-money text-expense">R$ {brl(bank.debtFinal)}</p>
         </div>
       </div>
 
       {/* Faturas */}
       <div className="p-3 space-y-1.5 flex-1">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+        <p className="text-xs  text-muted-foreground mb-1">
           Faturas ({bank.installments.length})
         </p>
         {sorted.length === 0 ? (
@@ -178,7 +178,7 @@ export function AllCardsGrid({ banks, onOpenBank }: { banks: Bank[]; onOpenBank?
           { label: "Dívida total", value: `R$ ${brl(totals.debt)}`, tone: "text-expense" },
         ].map((k) => (
           <div key={k.label} className="rounded-xl border border-border/50 bg-card/60 backdrop-blur p-3">
-            <p className="text-[9px] uppercase tracking-wider text-muted-foreground">{k.label}</p>
+            <p className="text-[11px]  text-muted-foreground">{k.label}</p>
             <p className={cn("text-base font-bold text-money", k.tone)}>{k.value}</p>
           </div>
         ))}

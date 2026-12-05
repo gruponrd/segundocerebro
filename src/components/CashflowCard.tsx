@@ -331,7 +331,7 @@ function ExpenseSection({ cashflow, monthIndex, onTogglePaid, onRemoveItem, onUp
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
           <ArrowDownRight aria-hidden className="w-4 h-4 shrink-0 text-expense" />
-          {ledger ? <h3>Saídas diretas</h3> : <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Saídas (manuais)</span>}
+          {ledger ? <h3>Saídas diretas</h3> : <span className="text-xs font-medium text-muted-foreground">Saídas (manuais)</span>}
         </div>
         <CashflowPaymentTotals label="Valores de saídas diretas" total={totals.total / 100} open={totals.open / 100} />
       </div>
@@ -400,7 +400,7 @@ export function CashflowCard({
     <div className={ledger ? "flow-ledger-group" : "mb-4"}>
       <div className="flex items-center gap-2 mb-2">
         <ArrowUpRight aria-hidden className="w-4 h-4 text-income" />
-        {ledger ? <h3>Entradas</h3> : <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Entradas</span>}
+        {ledger ? <h3>Entradas</h3> : <span className="text-xs font-medium text-muted-foreground">Entradas</span>}
         <span className="ml-auto text-sm text-money text-income">R$ {totalIncome.toLocaleString("pt-BR")}</span>
       </div>
       <div className={ledger ? "flow-ledger-items" : "space-y-1.5"}>
@@ -453,7 +453,7 @@ export function CashflowCard({
   return (
     <div className="glass-card rounded-2xl p-5 animate-float-in">
       <div className="flex items-center justify-between mb-5">
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Fluxo de Caixa</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">Fluxo de Caixa</h3>
         <div className="flex items-center gap-1">
           <button onClick={onPrev} disabled={!canPrev} className="p-1 rounded-lg hover:bg-secondary disabled:opacity-30 transition-colors">
             <ChevronLeft className="w-4 h-4 text-muted-foreground" />
@@ -471,21 +471,21 @@ export function CashflowCard({
       <div className={`mb-5 py-4 px-4 rounded-xl bg-secondary/50 relative overflow-hidden group/balance ${compactBalances ? "cashflow-compact-balances" : ""}`}>
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent opacity-0 group-hover/balance:opacity-100 transition-opacity duration-500" />
         <section className="cashflow-projected-summary" aria-label="Saldo Final do Mês">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-widest text-center mb-1">Saldo Final do Mês</p>
+          <p className="text-xs text-muted-foreground  text-center mb-1">Saldo Final do Mês</p>
           <p className={`text-3xl text-money text-center ${expectedBalance >= 0 ? "text-income" : "text-expense"}`}>
             R$ {expectedBalance.toLocaleString("pt-BR")}
           </p>
           <div className="cashflow-summary-grid grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-border/30">
             <div className="text-center rounded-lg bg-income/5 py-2.5 px-2">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Receitas</p>
+              <p className="text-xs text-muted-foreground mb-1">Receitas</p>
               <p className="text-lg sm:text-xl text-income text-money font-semibold">+ {totalIncome.toLocaleString("pt-BR")}</p>
             </div>
             <div className="text-center rounded-lg bg-expense/5 py-2.5 px-2">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Despesas</p>
+              <p className="text-xs text-muted-foreground mb-1">Despesas</p>
               <p className="text-lg sm:text-xl text-expense text-money font-semibold">− {manualExpenses.toLocaleString("pt-BR")}</p>
             </div>
             <div className="text-center rounded-lg bg-expense/5 py-2.5 px-2">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1 flex items-center justify-center gap-1">
+              <p className="text-xs text-muted-foreground mb-1 flex items-center justify-center gap-1">
                 <CreditCard className="w-3 h-3" /> Cartão
               </p>
               <p className="text-lg sm:text-xl text-expense text-money font-semibold">− {cardExpensesForMonth.toLocaleString("pt-BR")}</p>
@@ -500,7 +500,7 @@ export function CashflowCard({
               <span className="absolute w-2 h-2 rounded-full bg-expense/60 animate-ping" />
               <span className="w-2 h-2 rounded-full bg-expense" />
             </span>}
-            <p className="text-[10px] text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+            <p className="text-xs text-muted-foreground  flex items-center gap-1">
               {!compactBalances && <Radio className="w-3 h-3" />} {compactBalances ? "Saldo Live" : "Saldo Live (caixa real)"}
             </p>
           </div>
@@ -514,19 +514,19 @@ export function CashflowCard({
           </p>}
           <div className="cashflow-live-grid grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
             <div className="text-center rounded-lg bg-income/5 py-2 px-1">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Recebido</p>
+              <p className="text-[11px] text-muted-foreground ">Recebido</p>
               <p className="text-sm text-income text-money">+ {live.received.toLocaleString("pt-BR")}</p>
             </div>
             <div className="text-center rounded-lg bg-secondary/60 py-2 px-1">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">A receber</p>
+              <p className="text-[11px] text-muted-foreground ">A receber</p>
               <p className="text-sm text-money text-foreground">{live.toReceive.toLocaleString("pt-BR")}</p>
             </div>
             <div className="text-center rounded-lg bg-secondary/60 py-2 px-1">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Já pago</p>
+              <p className="text-[11px] text-muted-foreground ">Já pago</p>
               <p className="text-sm text-money text-muted-foreground">{live.settled.toLocaleString("pt-BR")}</p>
             </div>
             <div className="text-center rounded-lg bg-expense/5 py-2 px-1">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wider">A pagar</p>
+              <p className="text-[11px] text-muted-foreground ">A pagar</p>
               <p className="text-sm text-expense text-money">− {live.open.toLocaleString("pt-BR")}</p>
             </div>
           </div>

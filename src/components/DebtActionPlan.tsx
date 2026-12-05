@@ -38,7 +38,7 @@ export function DebtActionPlan() {
     store.saveDebtPlan(scenarioSettings); setError("");
   };
   return <section aria-labelledby="debt-plan-title" className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="debt-plan-title" className="text-xl font-bold flex items-center gap-2"><Target className="h-5 w-5 text-primary" aria-hidden />Plano de quitação</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Acompanhe a proposta calculada a partir das entradas, despesas e dívidas cadastradas. Seus pagamentos reais só mudam quando você os registra.</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">Simulação</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="debt-plan-title" className="text-xl font-semibold">Plano de quitação</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Simulação feita com o que está cadastrado. Seus pagamentos só mudam quando você os registra.</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs text-muted-foreground">Simulação</span></div>
     <DebtNextSteps />
     <details className="rounded-xl border border-border p-4"><summary className="cursor-pointer text-sm font-semibold">Ajustar ou comparar cenários manualmente</summary><div className="mt-4 space-y-5">
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)]">
@@ -64,7 +64,7 @@ export function DebtActionPlan() {
       </>}
       {scenario.unscheduledCount > 0 && <p className="rounded-lg bg-warning/10 p-3 text-sm text-foreground">{scenario.unscheduledCount} {scenario.unscheduledCount === 1 ? "parcela está atrasada ou sem data válida" : "parcelas estão atrasadas ou sem data válida"} ({money(scenario.unscheduled)}). Elas permanecem no saldo e não são abatidas automaticamente.</p>}
       {scenario.unknownRates > 0 && <p className="text-xs text-muted-foreground">{scenario.unknownRates} {scenario.unknownRates === 1 ? "credor não tem taxa informada" : "credores não têm taxa informada"}; na ordem por juros, {scenario.unknownRates === 1 ? "ele fica" : "eles ficam"} depois dos credores com taxa conhecida.</p>}
-      <p className="text-xs leading-relaxed text-muted-foreground">A projeção usa o mês de referência do Fluxo de Caixa para as parcelas e aplica o adicional apenas aos credores. Juros futuros, descontos, parcelas mínimas de credores e antecipações não são calculados. Confira se algum pagamento a credor já está no fluxo para evitar contá-lo duas vezes. Datas são estimativas, não pagamentos.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">O adicional vai só para credores. Juros futuros e descontos não entram; as datas são estimativas.</p>
       {!scenario.finishPeriod && <p className="text-xs text-muted-foreground">A simulação cobre até 60 meses; pode não haver quitação nesse intervalo ou faltarem dados para calculá-la.</p>}
     </>}
     </div></details>

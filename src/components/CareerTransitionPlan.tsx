@@ -41,7 +41,7 @@ function TransitionDashboard({ plan, result }: { plan: CareerPlan; result: Retur
     { label: "Reserva disponível hoje", value: money(plan.savings), detail: "Valor informado para a transição" },
     { label: "Reserva mínima desejada", value: money(result.reserveTarget), detail: `${plan.reserveMonths} meses de despesas de referência` },
     { label: "Falta para a reserva mínima", value: money(gap), detail: gap === 0 ? "Mínimo atingido hoje" : "Antes de parcelas e gastos futuros" },
-    { label: "Sobra mensal de referência", value: money(currentSurplus), detail: "Renda atual menos despesas, sem parcelas da carteira" },
+    { label: "Sobra no cenário", value: money(currentSurplus), detail: "Renda informada aqui menos despesas, sem parcelas. Não é a sobra prevista do mês." },
   ];
   const highest = Math.max(result.reserveTarget, ...((result.first?.timeline ?? []).map(month => month.balance)), 1);
   return <div className="space-y-4" aria-label="Resumo visual da transição">

@@ -419,7 +419,7 @@ export default function CarteiraPage() {
                 <div className="absolute top-3 inset-x-4 h-px border-t border-dashed border-border/40" />
                 {/* Total balance */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pt-6">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-widest mb-1">
+                  <p className="text-xs text-muted-foreground  mb-1">
                     Uso dos cartões
                   </p>
                   <p className="text-2xl font-bold text-foreground tabular-nums tracking-wide">

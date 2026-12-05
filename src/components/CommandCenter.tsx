@@ -9,15 +9,15 @@ import { money } from "@/lib/planningTools";
 
 const PAGES = [
   { title: "Dashboard", detail: "Visão geral", route: "/", icon: LayoutDashboard },
-  { title: "Fluxo de caixa", detail: "Lançar receita ou despesa · pagamentos", route: "/fluxo", icon: ArrowLeftRight },
-  { title: "Renda", detail: "Fontes de renda e análise", route: "/renda", icon: DollarSign },
-  { title: "Ferramentas", detail: "Simulador · compra · orçamento · pendências", route: "/ferramentas", icon: Calculator },
-  { title: "Objetivos", detail: "Metas e sonhos", route: "/objetivos", icon: Target },
-  { title: "Dívidas", detail: "Credores e quitação", route: "/divida", icon: TrendingDown },
-  { title: "Carteira", detail: "Cartões e parcelas", route: "/carteira", icon: Wallet },
+  { title: "Fluxo de caixa", detail: "Lançar receita ou despesa · pagamentos", route: "/lancamentos", icon: ArrowLeftRight },
+  { title: "Renda", detail: "Fontes de renda e análise", route: "/lancamentos/renda", icon: DollarSign },
+  { title: "Ferramentas", detail: "Simulador · compra · orçamento · pendências", route: "/mais", icon: Calculator },
+  { title: "Objetivos", detail: "Metas e sonhos", route: "/planos", icon: Target },
+  { title: "Dívidas", detail: "Credores e quitação", route: "/cartoes/dividas", icon: TrendingDown },
+  { title: "Carteira", detail: "Cartões e parcelas", route: "/cartoes", icon: Wallet },
   { title: "LifeGame", detail: "Sua jornada", route: "/lifegame", icon: Gamepad2 },
-  { title: "Desejos", detail: "Compras planejadas", route: "/desejos", icon: Sparkles },
-  { title: "Integrações", detail: "Telegram · bot · conectar conta", route: "/integracoes", icon: Link2 },
+  { title: "Desejos", detail: "Compras planejadas", route: "/planos/desejos", icon: Sparkles },
+  { title: "Integrações", detail: "Telegram · bot · conectar conta", route: "/mais/integracoes", icon: Link2 },
 ];
 
 const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -47,12 +47,12 @@ export function CommandCenter() {
   const results = useMemo(() => {
     if (query.trim().length < 2) return [];
     const items: SearchResult[] = [
-      ...store.banks.filter(bank => bank.status !== "cancelado").map(bank => ({ id: `bank-${bank.id}`, title: bank.name, detail: "Cartão · abrir Carteira", route: "/carteira", icon: CreditCard })),
-      ...store.goals.map(goal => ({ id: `goal-${goal.id}`, title: goal.title, detail: `Objetivo · ${money(goal.savedAmount)} de ${money(goal.targetAmount)}`, route: "/objetivos", icon: Target })),
-      ...store.creditors.map(creditor => ({ id: `creditor-${creditor.id}`, title: creditor.name, detail: `Credor · ${money(Math.max(0, creditor.totalDebt - creditor.amountPaid))} em aberto`, route: "/divida", icon: TrendingDown })),
+      ...store.banks.filter(bank => bank.status !== "cancelado").map(bank => ({ id: `bank-${bank.id}`, title: bank.name, detail: "Cartão · abrir Carteira", route: "/cartoes", icon: CreditCard })),
+      ...store.goals.map(goal => ({ id: `goal-${goal.id}`, title: goal.title, detail: `Objetivo · ${money(goal.savedAmount)} de ${money(goal.targetAmount)}`, route: "/planos", icon: Target })),
+      ...store.creditors.map(creditor => ({ id: `creditor-${creditor.id}`, title: creditor.name, detail: `Credor · ${money(Math.max(0, creditor.totalDebt - creditor.amountPaid))} em aberto`, route: "/cartoes/dividas", icon: TrendingDown })),
       ...store.cashflowMonths.flatMap((month, monthIndex) => [
-        ...month.incomes.map((item, i) => ({ id: `income-${monthIndex}-${i}`, title: item.label, detail: `Receita · ${month.month} ${month.year} · ${money(item.amount)}`, route: "/fluxo", icon: DollarSign, monthIndex })),
-        ...month.expenses.map((item, i) => ({ id: `expense-${monthIndex}-${i}`, title: item.label, detail: `Despesa · ${month.month} ${month.year} · ${money(item.amount)}`, route: "/fluxo", icon: ReceiptText, monthIndex })),
+        ...month.incomes.map((item, i) => ({ id: `income-${monthIndex}-${i}`, title: item.label, detail: `Receita · ${month.month} ${month.year} · ${money(item.amount)}`, route: "/lancamentos", icon: DollarSign, monthIndex })),
+        ...month.expenses.map((item, i) => ({ id: `expense-${monthIndex}-${i}`, title: item.label, detail: `Despesa · ${month.month} ${month.year} · ${money(item.amount)}`, route: "/lancamentos", icon: ReceiptText, monthIndex })),
       ]),
     ];
     return items.filter(item => matches(`${item.title} ${item.detail}`, query)).slice(0, 20);

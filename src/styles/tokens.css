@@ -1,0 +1,165 @@
+/*
+ * Segundo Cérebro: tokens únicos do sistema visual.
+ * Toda cor, fonte, raio e espaçamento das telas vem daqui. Componentes usam
+ * hsl(var(--token)) ou os aliases --sc-*; não usam cores fixas.
+ *
+ * Paleta (escuro, padrão)
+ *   preto puro      #000000  fundo da página
+ *   grafite 1       #0C0E11  painéis
+ *   grafite 2       #15181D  campos, controles, áreas internas
+ *   linha           #23272E
+ *   tinta           #ECEFF3  texto principal
+ *   azul            #3D7BFF  ação principal e foco   (texto azul: #8DB2FF)
+ *   entrada         #43D39B  receitas, recebido, sobra
+ *   saída           #FF7D7D  despesas, atraso, falta
+ *   alerta          #F0B85A
+ */
+
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(/fonts/roboto/roboto-latin.woff2) format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Superfícies e texto (HSL sem hsl(), padrão shadcn) */
+  --background: 0 0% 0%;
+  --foreground: 214 22% 94%;
+  --card: 216 15% 6%;
+  --card-foreground: 214 22% 94%;
+  --popover: 216 14% 8%;
+  --popover-foreground: 214 22% 94%;
+  --secondary: 216 13% 10%;
+  --secondary-foreground: 214 18% 86%;
+  --muted: 216 13% 10%;
+  --muted-foreground: 216 9% 62%;
+  --border: 216 13% 16%;
+  --input: 216 12% 22%;
+
+  /* Ação */
+  --primary: 221 100% 62%;
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 219 100% 78%;
+  --accent: 219 100% 78%;
+  --accent-foreground: 220 40% 8%;
+  --ring: 219 100% 72%;
+
+  /* Semânticas */
+  --income: 156 62% 55%;
+  --expense: 0 100% 75%;
+  --warning: 38 83% 65%;
+  --destructive: 0 100% 75%;
+  --destructive-foreground: 0 40% 8%;
+
+  /* Gráficos */
+  --chart-1: 219 100% 72%;
+  --chart-2: 156 62% 55%;
+  --chart-3: 0 100% 75%;
+  --chart-4: 265 70% 76%;
+  --chart-5: 38 83% 65%;
+
+  /* Cores próprias dos cartões (dados do usuário) */
+  --bank-nubank: 280 97% 38%;
+  --bank-inter: 27 100% 50%;
+  --bank-c6: 220 10% 13%;
+  --bank-itau: 27 85% 47%;
+  --bank-bb: 45 100% 50%;
+  --bank-other: 190 65% 31%;
+
+  /* Compatibilidade com componentes shadcn que ainda leem estes nomes */
+  --sidebar-background: 0 0% 0%;
+  --sidebar-foreground: 214 22% 94%;
+  --sidebar-primary: 219 100% 78%;
+  --sidebar-primary-foreground: 220 40% 8%;
+  --sidebar-accent: 216 13% 10%;
+  --sidebar-accent-foreground: 214 22% 94%;
+  --sidebar-border: 216 13% 16%;
+  --sidebar-ring: 219 100% 72%;
+
+  /* Aliases curtos para CSS de componentes */
+  --sc-bg: hsl(var(--background));
+  --sc-panel: hsl(var(--card));
+  --sc-inset: hsl(var(--secondary));
+  --sc-line: hsl(var(--border));
+  --sc-line-strong: hsl(var(--input));
+  --sc-ink: hsl(var(--foreground));
+  --sc-ink-2: hsl(var(--muted-foreground));
+  --sc-blue: hsl(var(--primary));
+  --sc-blue-text: hsl(var(--primary-text));
+  --sc-income: hsl(var(--income));
+  --sc-expense: hsl(var(--expense));
+  --sc-warning: hsl(var(--warning));
+
+  /* Tipografia */
+  --font-display: "Instrument Sans", "Roboto", system-ui, sans-serif;
+  --font-body: "Roboto", system-ui, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 26px;
+  --text-hero: clamp(42px, 4.4vw, 64px);
+
+  /* Forma e ritmo */
+  --radius: 0.625rem;
+  --radius-panel: 14px;
+  --radius-inner: 10px;
+  --radius-control: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --sidebar-width: 232px;
+  --content-width: 1180px;
+  --tabbar-height: 64px;
+
+  /* Movimento */
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-state: 220ms;
+  --motion-exit: 160ms;
+}
+
+/* Tema claro opcional: mesma identidade azul, superfícies claras. */
+.light {
+  color-scheme: light;
+  --background: 220 20% 97%;
+  --foreground: 220 25% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 220 25% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 220 25% 10%;
+  --secondary: 220 18% 93%;
+  --secondary-foreground: 220 20% 20%;
+  --muted: 220 18% 93%;
+  --muted-foreground: 220 9% 40%;
+  --border: 220 14% 86%;
+  --input: 220 12% 76%;
+  --primary: 221 83% 50%;
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 221 83% 42%;
+  --accent: 221 83% 42%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 221 83% 50%;
+  --income: 156 70% 28%;
+  --expense: 355 68% 44%;
+  --warning: 32 85% 34%;
+  --destructive: 355 68% 44%;
+  --destructive-foreground: 0 0% 100%;
+  --chart-1: 221 83% 50%;
+  --chart-2: 156 70% 28%;
+  --chart-3: 355 68% 44%;
+  --chart-4: 265 55% 45%;
+  --chart-5: 32 85% 34%;
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 220 25% 10%;
+  --sidebar-border: 220 14% 86%;
+}

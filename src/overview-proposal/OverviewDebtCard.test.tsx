@@ -45,5 +45,5 @@ it("atualiza o saldo e os subtotais ao trocar o mês e ao confirmar um pagamento
   view.rerender(ui("Outubro"));
   expect(within(card).getByRole("group", { name: "Dívida total hoje" })).toHaveTextContent("1000");
   expect(within(card).getByRole("group", { name: "Dívida prevista ao final do mês" })).toHaveTextContent("1000");
-  expect(within(card).getByRole("link", { name: /Ver detalhes/ })).toHaveAttribute("href", "/divida");
+  expect(within(card).getByRole("link", { name: /Ver detalhes/ })).toHaveAttribute("href", "/cartoes/dividas");
 });

@@ -2,15 +2,18 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Routes, Route, useSearchParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { FinanceProvider, useFinanceStore } from "@/stores/financeStore";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkspaceLoading } from "@/components/WorkspaceLoading";
-import { ClarityWorkspace } from "@/components/ClarityWorkspace";
-import { OverviewProposal } from "@/overview-proposal/OverviewProposal";
+import { AppShell } from "@/components/AppShell";
+import InicioPage from "@/pages/Inicio";
+import InicioBPage from "@/pages/InicioB";
+import { useProposal } from "@/app/proposal";
+import { LEGACY_ROUTES } from "@/app/navigation";
 import { CommandCenter } from "@/components/CommandCenter";
 import { ExpenseFAB } from "@/components/ExpenseFAB";
 import { MigratedModulesGate } from "@/components/MigratedModulesGate";
@@ -19,14 +22,14 @@ import { isDesignPreview } from "@/lib/previewMode";
 import { AccountWorkspace } from "@/components/AccountWorkspace";
 import { WorkspaceMotion } from "@/components/WorkspaceMotion";
 import { PersonalModulesGate } from "@/components/PersonalModulesGate";
-const FerramentasPage = lazy(() => import("./pages/Ferramentas"));
+const MaisPage = lazy(() => import("./pages/Mais"));
 const IntegracoesPage = lazy(() => import("./pages/Integracoes"));
-const Index = lazy(() => import("./pages/Index"));
+const CarreiraPage = lazy(() => import("./pages/Carreira"));
+const SimuladorPage = lazy(() => import("./pages/Simulador"));
 const GoalsPage = lazy(() => import("./pages/Goals"));
 const RendaPage = lazy(() => import("./pages/Renda"));
 const DividaPage = lazy(() => import("./pages/Divida"));
 const CarteiraPage = lazy(() => import("./pages/Carteira"));
-const FluxoPage = lazy(() => import("./pages/Fluxo"));
 const AnalysisPreview = lazy(() => import("./pages/analysis-preview/AnalysisPreview"));
 const LifeGamePage = lazy(() => import("./pages/LifeGame"));
 const LifeGameMissions = lazy(() => import("./pages/lifegame/LifeGameMissions"));
@@ -37,9 +40,14 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
-function CashflowRoute() {
-  const [params] = useSearchParams();
-  return isDesignPreview && params.get("visual") === "proposta" ? <FluxoPage /> : <AnalysisPreview />;
+function HomeRoute() {
+  return useProposal() === "b" ? <InicioBPage /> : <InicioPage />;
+}
+
+/** Rotas antigas viram as novas, mantendo busca e âncora (ex.: /fluxo#vencimentos). */
+function LegacyRedirect({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate replace to={{ pathname: to, search, hash }} />;
 }
 
 function AppRoutes() {
@@ -104,7 +112,7 @@ function AppRoutes() {
 
   return (
     <BrowserRouter>
-      <ClarityWorkspace>
+      <AppShell>
       <CommandCenter />
       <ExpenseFAB />
         <WorkspaceMotion>
@@ -112,19 +120,20 @@ function AppRoutes() {
         <Suspense fallback={<div className="workspace-route-loading"><WorkspaceLoading compact message="Abrindo a seção…"/></div>}>
           <Routes>
             {isDesignPreview && <Route path="/acesso" element={<AuthPage />} />}
-            {isDesignPreview && <Route path="/analise-preview" element={<AnalysisPreview />} />}
-            {isDesignPreview && <Route path="/lifegame-preview" element={<Navigate replace to="/lifegame" />} />}
-            <Route path="/" element={<><OverviewProposal embedded /><Index detailsOnly /></>} />
-            <Route path="/objetivos" element={<GoalsPage />} />
-            <Route path="/renda" element={<RendaPage />} />
-            <Route path="/divida" element={<DividaPage />} />
-            <Route path="/carteira" element={<CarteiraPage />} />
-            <Route path="/fluxo" element={<CashflowRoute />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/lancamentos" element={<AnalysisPreview />} />
+            <Route path="/lancamentos/renda" element={<RendaPage />} />
+            <Route path="/cartoes" element={<CarteiraPage />} />
+            <Route path="/cartoes/dividas" element={<DividaPage />} />
+            <Route path="/planos" element={<GoalsPage />} />
+            <Route path="/planos/desejos" element={<DesejosPage />} />
+            <Route path="/planos/carreira" element={<CarreiraPage />} />
+            <Route path="/planos/simulador" element={<SimuladorPage />} />
             <Route path="/lifegame" element={<LifeGameMissions key={user.id} userId={user.id} />} />
             <Route path="/lifegame/jornada" element={<LifeGamePage />} />
-            <Route path="/desejos" element={<DesejosPage />} />
-            <Route path="/ferramentas" element={<FerramentasPage />} />
-            <Route path="/integracoes" element={<IntegracoesPage />} />
+            <Route path="/mais" element={<MaisPage />} />
+            <Route path="/mais/integracoes" element={<IntegracoesPage />} />
+            {Object.entries(LEGACY_ROUTES).map(([from, to]) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
@@ -133,7 +142,7 @@ function AppRoutes() {
         </WorkspaceMotion>
       <Toaster />
       <Sonner />
-      </ClarityWorkspace>
+      </AppShell>
     </BrowserRouter>
   );
 }
@@ -145,11 +154,12 @@ const App = () => (
         <AuthProvider>
           <AccountWorkspace>
           <MigratedModulesGate>
-          <PersonalModulesGate>
+          {/* Dados financeiros e módulos pessoais carregam em paralelo; a interface espera os dois. */}
           <FinanceProvider>
+          <PersonalModulesGate>
             <AppRoutes />
-          </FinanceProvider>
           </PersonalModulesGate>
+          </FinanceProvider>
           </MigratedModulesGate>
           </AccountWorkspace>
         </AuthProvider>

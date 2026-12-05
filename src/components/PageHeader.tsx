@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useInsideSection } from "@/app/sectionContext";
 
-export function PageHeader({ title, description, icon: Icon, actions, className }: { title: string; description: string; icon: LucideIcon; actions?: ReactNode; className?: string }) {
+/** Page title. Inside a section with tabs the section already names the page, so only the summary and actions remain. */
+export function PageHeader({ title, description, actions, className }: { title: string; description: string; icon?: LucideIcon; actions?: ReactNode; className?: string }) {
+  const inSection = useInsideSection();
   return (
-    <header className={cn("page-heading flex flex-col gap-4 pb-2 sm:flex-row sm:items-start sm:justify-between", className)}>
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary/40"><Icon aria-hidden className="h-5 w-5 text-accent" /></span>
-        <div className="min-w-0"><h1 className="font-display text-2xl font-medium tracking-tight text-foreground sm:text-[28px]">{title}</h1><p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p></div>
+    <header className={cn("page-heading", inSection && "page-heading-compact", className)}>
+      <div className="page-heading-text">
+        {inSection ? <h2 className="sr-only">{title}</h2> : <h1>{title}</h1>}
+        <p>{description}</p>
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="page-heading-actions">{actions}</div>}
     </header>
   );
 }

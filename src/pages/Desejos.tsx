@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { money } from "@/lib/planningTools";
 import { useEffect, useMemo, useState } from "react";
 import { useFinanceStore } from "@/stores/financeStore";
@@ -133,7 +134,7 @@ export default function DesejosPage() {
   const viavelCount = Object.values(wishesEvaluated).filter(e => e.verdict === "ok").length;
 
   return (
-    <div className="page-container min-h-screen bg-background space-y-8">
+    <div className="page-container space-y-6">
       <PageHeader title="Desejos" description="Planeje suas compras e confira como elas cabem nos próximos meses." icon={Sparkles} />
       {wishes.some(w => w.period === undefined || wishMonthIndex(w, store.cashflowMonths) < 0) && <p role="status" className="rounded-xl border border-border p-4 text-sm">Alguns desejos antigos precisam de confirmação do mês. Confira e selecione o mês correto em cada um; nenhum desejo será apagado.</p>}
 
@@ -141,9 +142,6 @@ export default function DesejosPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="glass-card">
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <ShoppingBag className="w-5 h-5 text-primary" />
-            </div>
             <div>
               <p className="text-xs text-muted-foreground">Desejos registrados</p>
               <p className="text-lg font-bold text-money">{wishes.length}</p>
@@ -152,9 +150,6 @@ export default function DesejosPage() {
         </Card>
         <Card className="glass-card">
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-              <TrendingDown className="w-5 h-5 text-destructive" />
-            </div>
             <div>
               <p className="text-xs text-muted-foreground">Valor total desejado</p>
               <p className="text-lg font-bold text-money">{money(totalWishes)}</p>
@@ -163,9 +158,6 @@ export default function DesejosPage() {
         </Card>
         <Card className="glass-card">
           <CardContent className="p-5 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-xl bg-chart-2/10 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5 text-chart-2" />
-            </div>
             <div>
               <p className="text-xs text-muted-foreground">Viáveis</p>
               <p className="text-lg font-bold text-money">{viavelCount}/{wishes.length}</p>
@@ -217,7 +209,7 @@ export default function DesejosPage() {
           <p className="text-[11px] text-muted-foreground mt-3 flex items-center gap-1">
             <Wallet className="w-3 h-3" /> Margem de segurança usada:
             <span className="text-money font-semibold text-foreground">{money(store.safetyMargin)}</span>
-            · configurável em Configurações
+            <Link to="/mais" className="text-primary underline underline-offset-2">Ajustar em Mais</Link>
           </p>
         </CardContent>
       </Card>

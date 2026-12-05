@@ -27,7 +27,7 @@ export function CardColorPicker({ value, onChange, label = "Cor do cartão" }: C
       <label className="text-xs text-muted-foreground block">{label}</label>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">Bancos</p>
+        <p className="text-xs  text-muted-foreground/70">Bancos</p>
         <div className="flex flex-wrap gap-2">
           {CARD_COLORS.map((c) => {
             const active = value === c.id;
@@ -51,7 +51,7 @@ export function CardColorPicker({ value, onChange, label = "Cor do cartão" }: C
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70">Cor personalizada (hex)</p>
+        <p className="text-xs  text-muted-foreground/70">Cor personalizada (hex)</p>
         <div className="flex items-center gap-2">
           <input
             type="color"

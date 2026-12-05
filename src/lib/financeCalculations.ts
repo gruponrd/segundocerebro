@@ -1,4 +1,4 @@
-import type { Bank, Installment } from "@/data/financialData";
+import type { Bank, CashflowMonth, Creditor, Installment } from "@/data/financialData";
 import { installmentPeriods } from "./installmentDates";
 
 /** Informational count for a plan; other months may already have their own records. */
@@ -40,3 +40,66 @@ export function cardSpendingForMonth(banks: Bank[], month: number, year: number)
 export function unpaidCardSpendingForMonth(banks: Bank[], month: number, year: number): number {
   return scheduledCardSpendingForMonth(banks, month, year, false);
 }
+
+/* ───────────────────────────── Definições únicas ─────────────────────────────
+ * Cada número que aparece em mais de uma tela tem um único cálculo e um único
+ * nome. Quando uma tela precisa de outro recorte, ele recebe outro nome
+ * (ver FINANCE_TERMS) em vez de reutilizar "renda", "sobra" ou "dívida".
+ */
+
+const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const toCents = (value: number) => (Number.isFinite(value) ? Math.round(value * 100) : 0);
+const fromCents = (value: number) => value / 100;
+const sumAmounts = (items: { amount: number }[]) => fromCents(items.reduce((sum, item) => sum + toCents(item.amount), 0));
+
+/** Renda do mês: todas as entradas lançadas no Fluxo para o mês (recebidas ou não). */
+export function monthIncome(month: CashflowMonth | undefined): number {
+  return month ? sumAmounts(month.incomes) : 0;
+}
+
+/** Saídas do mês: despesas lançadas no Fluxo + parcelas de cartões/empréstimos cujo mês de referência é este. */
+export function monthOutflow(month: CashflowMonth | undefined, banks: Bank[]): number {
+  if (!month) return 0;
+  const monthNumber = MONTH_NAMES.indexOf(month.month) + 1;
+  const cards = monthNumber > 0 ? cardSpendingForMonth(banks, monthNumber, month.year) : 0;
+  return fromCents(toCents(sumAmounts(month.expenses)) + toCents(cards));
+}
+
+/** Sobra prevista: Renda do mês − Saídas do mês. Previsão do mês, não saldo bancário. */
+export function forecastSurplus(month: CashflowMonth | undefined, banks: Bank[]): number {
+  return fromCents(toCents(monthIncome(month)) - toCents(monthOutflow(month, banks)));
+}
+
+/** Dívida em cartões e empréstimos: parcelas ainda não pagas dos cartões ativos. */
+export function cardAndLoanDebt(banks: Bank[]): number {
+  return fromCents(banks.reduce((sum, bank) => sum + toCents(remainingBankDebt(bank)), 0));
+}
+
+/** Dívida com credores: valor combinado menos o que já foi pago. */
+export function creditorDebt(creditors: Creditor[]): number {
+  return fromCents(creditors.reduce((sum, c) => sum + Math.max(0, toCents(c.totalDebt) - toCents(c.amountPaid)), 0));
+}
+
+/** Dívida total: cartões e empréstimos + credores. É o único "total" de dívida do app. */
+export function totalDebt(banks: Bank[], creditors: Creditor[]): number {
+  return fromCents(toCents(cardAndLoanDebt(banks)) + toCents(creditorDebt(creditors)));
+}
+
+/** Renda média: média da Renda do mês nos meses que têm alguma entrada. */
+export function averageMonthIncome(months: CashflowMonth[]): number {
+  const totals = months.map(monthIncome).filter(value => value > 0);
+  return totals.length ? fromCents(Math.round(totals.reduce((sum, value) => sum + toCents(value), 0) / totals.length)) : 0;
+}
+
+/** Nomes e definições curtas, usados em rótulos e dicas. */
+export const FINANCE_TERMS = {
+  monthIncome: { label: "Renda do mês", hint: "Entradas lançadas no Fluxo para este mês, recebidas ou não." },
+  monthOutflow: { label: "Saídas do mês", hint: "Despesas lançadas mais as parcelas de cartão que caem neste mês." },
+  forecastSurplus: { label: "Sobra prevista", hint: "Renda do mês menos saídas do mês. É previsão, não saldo no banco." },
+  totalDebt: { label: "Dívida total", hint: "Parcelas em aberto de cartões e empréstimos mais o saldo com credores." },
+  cardAndLoanDebt: { label: "Em cartões e empréstimos", hint: "Parcelas ainda não pagas dos cartões e empréstimos ativos." },
+  creditorDebt: { label: "Com credores", hint: "Valor combinado com cada credor menos o que já foi pago." },
+  fixedIncome: { label: "Renda fixa cadastrada", hint: "Soma líquida das fontes de renda. Base para planejamento, não o que entra no mês." },
+  averageIncome: { label: "Renda média", hint: "Média da renda dos meses com entradas lançadas." },
+  pendingBalance: { label: "Saldo das pendências", hint: "O que falta receber menos o que falta pagar neste mês." },
+} as const;

@@ -31,9 +31,9 @@ Uma conta nova começa sem bancos, faturas, credores, objetivos ou receitas de e
 
 Cada registro de parcela/fatura representa um lançamento com vencimento próprio. A dívida dos cartões soma uma vez cada lançamento em aberto; `totalInstallments` informa a posição no plano, sem multiplicar o lançamento. O fluxo mensal inclui apenas os lançamentos cadastrados naquele mês. Parcelas futuras que ainda não foram cadastradas não são estimadas automaticamente.
 
-Dados antigos salvos neste navegador sem identificação de conta não são oferecidos nem importados para contas novas. As cópias antigas permanecem intactas para recuperação. Desejos, Dream Board, sessões de pagamento, rotina e LifeGame usam cópias locais por conta e sincronização por módulo no Supabase. Se as versões forem diferentes e não houver uma base sincronizada que permita decidir com segurança, nenhuma é substituída e o aplicativo avisa. Abra o aplicativo em cada dispositivo que contém dados antigos; uma cópia que existe apenas em outro navegador não pode ser recuperada automaticamente deste dispositivo. Preferências de notificação permanecem locais. A seção Trade foi retirada; registros históricos continuam preservados nos backups. Ao trocar de conta, o estado em memória é recriado.
+Dados antigos salvos neste navegador sem identificação de conta não são oferecidos nem importados para contas novas. As cópias antigas permanecem intactas para recuperação. Desejos, Dream Board, sessões de pagamento, rotina (só dados; a tela foi retirada) e LifeGame usam cópias locais por conta e sincronização por módulo no Supabase. Se as versões forem diferentes e não houver uma base sincronizada que permita decidir com segurança, nenhuma é substituída e o aplicativo avisa. Abra o aplicativo em cada dispositivo que contém dados antigos; uma cópia que existe apenas em outro navegador não pode ser recuperada automaticamente deste dispositivo. Preferências de notificação permanecem locais. A seção Trade foi retirada; registros históricos continuam preservados nos backups. Ao trocar de conta, o estado em memória é recriado.
 
-Em Ferramentas, a inspeção de backup valida a conta e permite recuperar apenas módulos ausentes no navegador; ela não substitui dados financeiros da nuvem. Desejos antigos vinculados a posições na lista de meses exigem confirmação do mês, pois não é possível inferir se a lista já mudou. Novos desejos guardam mês e ano estáveis.
+Em Mais, a inspeção de backup valida a conta e permite recuperar apenas módulos ausentes no navegador; ela não substitui dados financeiros da nuvem. Desejos antigos vinculados a posições na lista de meses exigem confirmação do mês, pois não é possível inferir se a lista já mudou. Novos desejos guardam mês e ano estáveis.
 
 ## Cadastro de novas contas
 
@@ -43,7 +43,7 @@ No Supabase, mantenha o cadastro por email habilitado e as políticas de acesso 
 
 ## Telegram
 
-O bot **@SecondB2Bot** pode registrar receitas, despesas e compras no crédito diretamente nos cartões, com confirmação, vinculação à conta e proteção contra duplicatas. A tela `/integracoes` mostra o status real da conexão; o bot depende da publicação das funções e da migração no Supabase correto. Consulte [ativação e testes](docs/telegram.md). Sem acesso administrativo ao projeto, o frontend pode ser publicado mas o bot continua inativo.
+O bot **@SecondB2Bot** pode registrar receitas, despesas e compras no crédito diretamente nos cartões, com confirmação, vinculação à conta e proteção contra duplicatas. A tela `/mais/integracoes` mostra o status real da conexão; o bot depende da publicação das funções e da migração no Supabase correto. Consulte [ativação e testes](docs/telegram.md). Sem acesso administrativo ao projeto, o frontend pode ser publicado mas o bot continua inativo.
 
 ## Análises financeiras
 

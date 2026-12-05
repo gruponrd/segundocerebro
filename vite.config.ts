@@ -11,10 +11,6 @@ export default defineConfig({
       overlay: false,
     },
   },
-  // Allow only the currently issued temporary preview hostname.
-  preview: {
-    allowedHosts: ["trends-adams-phpbb-shall.trycloudflare.com"],
-  },
   plugins: [react()],
   resolve: {
     alias: {

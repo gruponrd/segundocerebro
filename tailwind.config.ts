@@ -16,8 +16,8 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Roboto", "system-ui", "sans-serif"],
-        display: ["Roboto", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        display: ["Instrument Sans", "Roboto", "system-ui", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
         border: "hsl(var(--border))",

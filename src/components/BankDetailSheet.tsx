@@ -140,7 +140,7 @@ function EditableInstallment({ inst, bankId, onUpdate, onRemove, onDuplicate }: 
           </p>
         </div>
         <div className="text-right shrink-0">
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Parcela</p>
+          <p className="text-xs  text-muted-foreground">Parcela</p>
           <p className="text-base text-money font-bold text-foreground leading-tight">R$ {brl(inst.installmentAmount)}</p>
           <p className="text-[10px] text-muted-foreground">total R$ {brl(inst.totalAmount)}</p>
         </div>
@@ -228,7 +228,7 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
           }} />
           <div className="relative flex items-start justify-between">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] opacity-60">Cartão de crédito</p>
+              <p className="text-xs  opacity-60">Cartão de crédito</p>
               <h2 className="text-xl font-bold tracking-wide">{bank.name}</h2>
             </div>
             {bank.logoDataUrl ? <BankLogo bank={bank} size="lg" decorative /> : <Wifi className="w-5 h-5 opacity-40 rotate-90" />}
@@ -268,21 +268,21 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
           <div className="p-3 rounded-xl bg-secondary/40 border border-border/40">
             <div className="flex items-center gap-1 text-muted-foreground mb-1">
               <TrendingDown className="w-3 h-3" />
-              <span className="text-[10px] uppercase tracking-wider">Por mês</span>
+              <span className="text-xs ">Por mês</span>
             </div>
             <p className="text-sm text-money font-bold text-foreground">R$ {brl(stats.monthly)}</p>
           </div>
           <div className="p-3 rounded-xl bg-secondary/40 border border-border/40">
             <div className="flex items-center gap-1 text-muted-foreground mb-1">
               <Clock className="w-3 h-3" />
-              <span className="text-[10px] uppercase tracking-wider">Em aberto</span>
+              <span className="text-xs ">Em aberto</span>
             </div>
             <p className="text-sm text-money font-bold text-foreground">{stats.open.length} parcelas</p>
           </div>
           <div className="p-3 rounded-xl bg-secondary/40 border border-border/40">
             <div className="flex items-center gap-1 text-muted-foreground mb-1">
               <CheckCircle2 className="w-3 h-3" />
-              <span className="text-[10px] uppercase tracking-wider">Pagas</span>
+              <span className="text-xs ">Pagas</span>
             </div>
             <p className="text-sm text-money font-bold text-income">{stats.paid.length}</p>
           </div>
@@ -291,11 +291,11 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
         {/* Dívida total + próximo vencimento */}
         <div className="grid grid-cols-2 gap-2 mt-2">
           <div className="p-3 rounded-xl bg-expense/10 border border-expense/20">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Dívida total</p>
+            <p className="text-xs  text-muted-foreground">Dívida total</p>
             <p className="text-base text-money font-bold text-expense">R$ {brl(bank.debtFinal)}</p>
           </div>
           <div className="p-3 rounded-xl bg-secondary/40 border border-border/40">
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Próximo vencimento</p>
+            <p className="text-xs  text-muted-foreground">Próximo vencimento</p>
             <p className="text-base text-money font-bold text-foreground">
               {stats.nextDue ? new Date(stats.nextDue.dueDate + "T00:00:00").toLocaleDateString("pt-BR") : "—"}
             </p>
@@ -324,7 +324,7 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`px-3 py-1.5 rounded-full text-[11px] uppercase tracking-wider transition-colors border ${
+              className={`px-3 py-1.5 rounded-full text-[11px] transition-colors border ${
                 filter === f.key
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-secondary/40 text-muted-foreground border-border/40 hover:text-foreground"

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, createContext, useContext, type ReactNode, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { cardSpendingForMonth, remainingBankDebt } from "@/lib/financeCalculations";
+import { cardSpendingForMonth, monthIncome, monthOutflow, remainingBankDebt, totalDebt as computeTotalDebt } from "@/lib/financeCalculations";
 import { cashflowPeriod, extendCashflowMonths, mergeCashflowMonths } from "@/lib/cashflowMonths";
 import { appendStatement, undoStatement, type StatementEntry } from "@/lib/statementImport";
 import { validateGoalPlan } from "@/lib/goalAllocation";
@@ -611,15 +611,13 @@ function useFinanceStoreInternal(): FinanceStore {
     return cardSpendingForMonth(banks, monthNum, year);
   }, [banks, currentCashflow.month, currentCashflow.year]);
 
-  const totalBankDebt = banks.reduce((sum, b) => sum + b.limitUsed, 0);
+  // Definições únicas (lib/financeCalculations): Dívida total, Renda do mês, Saídas do mês e Sobra prevista.
   const totalCreditorsDebt = creditors.reduce((s, c) => s + c.totalDebt, 0);
   const totalCreditorsPaid = creditors.reduce((s, c) => s + c.amountPaid, 0);
-  const totalCreditorsRemaining = totalCreditorsDebt - totalCreditorsPaid;
-  const totalDebt = totalBankDebt + totalCreditorsRemaining;
-  const totalIncome = currentCashflow.incomes.reduce((s, i) => s + i.amount, 0);
-  const manualExpenses = currentCashflow.expenses.reduce((s, e) => s + e.amount, 0);
-  const totalExpense = manualExpenses + cardExpensesForMonth;
-  const expectedBalance = totalIncome - totalExpense;
+  const totalDebt = computeTotalDebt(banks, creditors);
+  const totalIncome = monthIncome(currentCashflow);
+  const totalExpense = monthOutflow(currentCashflow, banks);
+  const expectedBalance = Math.round((totalIncome - totalExpense) * 100) / 100;
   const phantomBalance = expectedBalance - safetyMargin;
   const avgDailyExpense = totalExpense / 30;
   const survivalDays = avgDailyExpense > 0 ? Math.floor(expectedBalance / avgDailyExpense) : 0;

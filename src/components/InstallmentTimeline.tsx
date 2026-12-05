@@ -1,3 +1,4 @@
+import { installmentPeriods } from "@/lib/installmentDates";
 import { useState } from "react";
 import { Pencil, Trash2, Check, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -33,9 +34,12 @@ const bankDotColor: Record<string, string> = {
   "bank-other": "bg-bank-other",
 };
 
+/** Data real de vencimento (dd/mm), igual em todas as listas. Parcelas que vencem até o dia 11
+ * contam no mês anterior; isso fica explícito em vez de parecer uma data diferente. */
 function formatDate(dateStr: string) {
-  const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  const short = `${dateStr.slice(8, 10)}/${dateStr.slice(5, 7)}`;
+  const period = installmentPeriods(dateStr);
+  return period && period.reference !== period.due ? `vence ${short}, conta no mês anterior` : `vence ${short}`;
 }
 
 function EditableInstallment({ item, onUpdate, onRemove }: {

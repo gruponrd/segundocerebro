@@ -14,12 +14,10 @@ import {
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { ExportXlsxButton } from "@/components/ExportXlsxButton";
-import { cardSpendingForMonth, remainingBankDebt } from "@/lib/financeCalculations";
+import { cardAndLoanDebt, cardSpendingForMonth, creditorDebt, FINANCE_TERMS, remainingBankDebt } from "@/lib/financeCalculations";
 import { incomeTotals } from "@/lib/incomeSources";
 import { Link } from "react-router-dom";
 
-const HOURS_PER_WEEK = 48;
-const HOURS_PER_MONTH = HOURS_PER_WEEK * (52 / 12);
 const MONTH_MAP: Record<string, number> = {
   Janeiro: 0, Fevereiro: 1, Março: 2, Abril: 3, Maio: 4, Junho: 5,
   Julho: 6, Agosto: 7, Setembro: 8, Outubro: 9, Novembro: 10, Dezembro: 11,
@@ -30,7 +28,7 @@ const MONTH_MAP: Record<string, number> = {
 function getDueDateStatus(dueDate?: string): "overdue" | "soon" | "ok" {
   if (!dueDate) return "ok";
   const now = new Date();
-  const due = new Date(dueDate);
+  const due = new Date(`${dueDate}T00:00:00`);
   const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
   if (diffDays < 0) return "overdue";
   if (diffDays <= 7) return "soon";
@@ -45,17 +43,12 @@ const STATUS_CONFIG = {
 
 /* ───── Stat Card ───── */
 
-function StatCard({ icon: Icon, label, value, sub, color }: { icon: import("lucide-react").LucideIcon; label: string; value: string; sub?: string; color: string }) {
+function StatCard({ label, value, sub, tone }: { icon?: unknown; label: string; value: string; sub?: string; color?: string; tone?: "expense" | "income" }) {
   return (
-    <div className="glass-card p-5 flex items-center gap-4">
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}>
-        <Icon className="w-5 h-5" />
-      </div>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-lg font-bold text-foreground text-money">{value}</p>
-        {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-      </div>
+    <div className="sc-panel">
+      <p className="sc-label">{label}</p>
+      <p className={`sc-figure mt-1 ${tone === "expense" ? "text-expense" : tone === "income" ? "text-income" : ""}`}>{value}</p>
+      {sub && <p className="sc-note mt-1">{sub}</p>}
     </div>
   );
 }
@@ -82,7 +75,7 @@ function DebtDonutChart({ data }: { data: { name: string; value: number; paid: n
   return (
     <Card className="glass-card">
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">% Quitado por Dívida</CardTitle>
+        <CardTitle className="text-base font-semibold">Quanto já foi pago de cada dívida</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-[200px]">
@@ -174,7 +167,7 @@ function DebtCard({ creditor }: { creditor: ReturnType<typeof useFinanceStore>["
           <span>Juros: <span className="text-foreground font-medium">{creditor.interestRate}% a.m.</span></span>
         )}
         {creditor.dueDate && (
-          <span>Vencimento: <span className="text-foreground font-medium">{new Date(creditor.dueDate).toLocaleDateString("pt-BR")}</span></span>
+          <span>Vencimento: <span className="text-foreground font-medium">{new Date(`${creditor.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}</span></span>
         )}
       </div>
 
@@ -213,7 +206,7 @@ function PaymentHistory({ cashflowMonths }: { cashflowMonths: ReturnType<typeof 
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-muted-foreground" />
-          <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Histórico de Pagamentos</CardTitle>
+          <CardTitle className="text-sm font-medium text-muted-foreground">Histórico de pagamentos</CardTitle>
         </div>
       </CardHeader>
       <CardContent>
@@ -263,7 +256,7 @@ function DueDateAlerts({ creditors }: { creditors: ReturnType<typeof useFinanceS
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-destructive" />
-          <CardTitle className="text-sm font-medium text-destructive uppercase tracking-wider">Alertas de Vencimento</CardTitle>
+          <CardTitle className="text-sm font-medium text-destructive">Vencimentos de credores</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -285,109 +278,12 @@ function DueDateAlerts({ creditors }: { creditors: ReturnType<typeof useFinanceS
                   {a.diffDays < 0 ? `${Math.abs(a.diffDays)} dias atrasado` : `${a.diffDays} dias`}
                 </p>
                 <p className="text-[10px] text-muted-foreground">
-                  {new Date(a.dueDate!).toLocaleDateString("pt-BR")}
+                  {new Date(`${a.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}
                 </p>
               </div>
             </div>
           );
         })}
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ───── Payoff Time (48h/semana) ───── */
-
-function PayoffTimeCard({
-  totalRemaining,
-  cashflowMonths,
-}: {
-  totalRemaining: number;
-  cashflowMonths: ReturnType<typeof useFinanceStore>["cashflowMonths"];
-}) {
-  const { avgIncome, hourlyRate, workHours, calendarDays, workDays, weeks } = useMemo(() => {
-    const totals = cashflowMonths.map((m) => m.incomes.reduce((s, i) => s + i.amount, 0));
-    const positive = totals.filter((t) => t > 0);
-    const avg = positive.length > 0 ? positive.reduce((s, t) => s + t, 0) / positive.length : 0;
-    const rate = avg / HOURS_PER_MONTH;
-    const hours = rate > 0 ? totalRemaining / rate : 0;
-    const wks = hours / HOURS_PER_WEEK;
-    const cal = wks * 7;
-    const wDays = hours / 8; // 8h/dia útil
-    return { avgIncome: avg, hourlyRate: rate, workHours: hours, calendarDays: cal, workDays: wDays, weeks: wks };
-  }, [cashflowMonths, totalRemaining]);
-
-  const totalHoursCeil = Math.ceil(workHours);
-  const days = Math.floor(calendarDays);
-  const hoursRemainder = Math.max(0, Math.ceil((calendarDays - days) * 24));
-
-  if (totalRemaining <= 0) {
-    return (
-      <Card className="glass-card border-chart-2/30">
-        <CardContent className="p-5 text-center">
-          <p className="text-sm text-chart-2 font-semibold">🎉 Sem dívida pendente — nada a quitar!</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (avgIncome <= 0) {
-    return (
-      <Card className="glass-card">
-        <CardContent className="p-5">
-          <p className="text-sm text-muted-foreground">Cadastre suas receitas para calcular o tempo de trabalho até a quitação.</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card className="glass-card border-primary/30 bg-gradient-to-br from-card/90 to-primary/5 overflow-hidden relative">
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-primary/10 blur-3xl" />
-      <CardHeader className="pb-3 relative">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Timer className="w-4.5 h-4.5 text-primary" />
-          </div>
-          <div>
-            <CardTitle className="text-lg font-bold tracking-tight">Tempo até a Quitação</CardTitle>
-            <p className="text-xs text-muted-foreground">Baseado em escala de 48h/semana e sua renda média mensal</p>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="relative space-y-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Dias corridos</p>
-            <p className="text-2xl font-bold text-primary text-money">{days}</p>
-            <p className="text-[11px] text-muted-foreground">e {hoursRemainder}h</p>
-          </div>
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Horas de trabalho</p>
-            <p className="text-2xl font-bold text-foreground text-money">{totalHoursCeil.toLocaleString("pt-BR")}h</p>
-            <p className="text-[11px] text-muted-foreground">a 48h/semana</p>
-          </div>
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Semanas</p>
-            <p className="text-2xl font-bold text-foreground text-money">{Math.ceil(weeks)}</p>
-            <p className="text-[11px] text-muted-foreground">≈ {Math.ceil(workDays)} dias úteis (8h)</p>
-          </div>
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Valor/hora</p>
-            <p className="text-2xl font-bold text-chart-2 text-money">R$ {hourlyRate.toFixed(2)}</p>
-            <p className="text-[11px] text-muted-foreground">Renda média: {money(Math.round(avgIncome))}</p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
-          <Briefcase className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Para quitar <span className="text-foreground font-semibold text-money">{money(totalRemaining)}</span>,
-            você precisa trabalhar <span className="text-primary font-bold">{totalHoursCeil.toLocaleString("pt-BR")} horas</span>
-            {" "}(≈ <span className="text-foreground font-semibold">{days} dias e {hoursRemainder} horas</span> corridos),
-            considerando 48h semanais e sua renda média histórica.
-          </p>
-        </div>
       </CardContent>
     </Card>
   );
@@ -481,16 +377,12 @@ function IdealIncomeCard({
   const coverageRatio = idealIncome > 0 ? (currentIncome / idealIncome) * 100 : 100;
 
   return (
-    <Card className="glass-card border-primary/30 bg-gradient-to-br from-card/90 to-primary/5 overflow-hidden relative">
-      <div className="absolute -bottom-16 -right-16 w-48 h-48 rounded-full bg-chart-2/10 blur-3xl" />
+    <Card className="glass-card">
       <CardHeader className="pb-3 relative">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Wallet className="w-4.5 h-4.5 text-primary" />
-            </div>
             <div>
-              <CardTitle className="text-lg font-bold tracking-tight">Renda Ideal Sugerida</CardTitle>
+              <CardTitle className="text-lg font-semibold">Renda ideal sugerida</CardTitle>
               <p className="text-xs text-muted-foreground">Quanto sua renda deveria ser para cobrir custos com folga</p>
             </div>
           </div>
@@ -503,17 +395,17 @@ function IdealIncomeCard({
       <CardContent className="relative space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Renda líquida ideal</p>
+            <p className="text-xs text-muted-foreground">Renda líquida ideal</p>
             <p className="text-2xl font-bold text-primary text-money">{money(Math.round(idealIncome))}</p>
             <p className="text-[11px] text-muted-foreground">com 20% de margem</p>
           </div>
           <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Renda líquida cadastrada</p>
+            <p className="text-xs text-muted-foreground">{FINANCE_TERMS.fixedIncome.label}</p>
             <p className="text-2xl font-bold text-foreground text-money">{money(currentIncome)}</p>
-            <Link to="/renda" className="text-xs text-primary underline underline-offset-2">{currentIncome > 0 ? "Ver bruto e descontos em Renda" : "Cadastrar renda e descontos"}</Link>
+            <Link to="/lancamentos/renda" className="text-xs text-primary underline underline-offset-2">{currentIncome > 0 ? "Ver bruto e descontos" : "Cadastrar renda fixa"}</Link>
           </div>
           <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Gap</p>
+            <p className="text-xs text-muted-foreground">Diferença</p>
             <p className={`text-2xl font-bold text-money ${gap > 0 ? "text-destructive" : "text-chart-2"}`}>
               {gap > 0 ? "+" : ""}{money(Math.round(Math.abs(gap)))}
             </p>
@@ -627,45 +519,37 @@ export default function DividaPage() {
   }, [store.creditors]);
 
   return (
-    <div className="page-container min-h-screen bg-background space-y-8">
-      <PageHeader title="Dívidas" description="Confira os valores em aberto e acompanhe sua evolução." icon={TrendingDown} actions={<ExportXlsxButton />} />
+    <div className="page-container space-y-6">
+      <PageHeader title="Dívidas" description="O que está em aberto, o plano de quitação e o histórico de pagamentos." actions={<ExportXlsxButton />} />
 
       <DebtActionPlan />
 
       {/* 4 Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          icon={TrendingDown}
-          label="Dívida Atual"
-          value={`R$ ${store.totalDebt.toLocaleString("pt-BR")}`}
-          sub={`Saldo + pagamentos registrados: R$ ${initialTotalDebt.toLocaleString("pt-BR")}`}
-          color="bg-destructive/10 text-destructive"
+          label={FINANCE_TERMS.totalDebt.label}
+          value={money(store.totalDebt)}
+          sub={`${money(cardAndLoanDebt(store.banks))} em cartões e empréstimos, ${money(creditorDebt(store.creditors))} com credores`}
+          tone="expense"
         />
         <StatCard
-          icon={TrendingUp}
-          label="Pagamentos Registrados"
-          value={`R$ ${totalAbatido.toLocaleString("pt-BR")}`}
-          sub={`${paidInstallmentsCount}/${totalInstallmentsCount} parcelas pagas`}
-          color="bg-chart-2/10 text-chart-2"
+          label="Pagamentos registrados"
+          value={money(totalAbatido)}
+          sub={`${paidInstallmentsCount} de ${totalInstallmentsCount} parcelas pagas`}
+          tone="income"
         />
         <StatCard
-          icon={Percent}
-          label="Quanto Falta"
-          value={`R$ ${totalRemaining.toLocaleString("pt-BR")}`}
-          sub={`${pctQuitado}% quitado`}
-          color="bg-primary/10 text-primary"
+          label="Já quitado"
+          value={`${pctQuitado}%`}
+          sub={`De ${money(initialTotalDebt)} registrados`}
         />
         <StatCard
-          icon={CalendarDays}
-          label="Previsão"
+          label="No ritmo atual"
           value={monthsToPayOff > 0 ? `${monthsToPayOff} meses` : "—"}
-          sub={avgMonthly > 0 ? `Ritmo: R$ ${Math.round(avgMonthly).toLocaleString("pt-BR")}/mês` : "sem histórico ainda"}
-          color="bg-accent/50 text-accent-foreground"
+          sub={avgMonthly > 0 ? `Média de ${money(Math.round(avgMonthly))} pagos por mês` : "Sem histórico de pagamentos ainda"}
         />
       </div>
 
-      {/* Payoff Time (48h/semana) */}
-      <PayoffTimeCard totalRemaining={totalRemaining} cashflowMonths={store.cashflowMonths} />
 
       {/* Ideal income suggestion */}
       <IdealIncomeCard
@@ -679,29 +563,29 @@ export default function DividaPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={AlertTriangle}
-          label="Parcelas Atrasadas"
+          label="Parcelas atrasadas"
           value={`${overdueCount}`}
           sub={overdueCount > 0 ? "Atenção urgente" : "Tudo em dia"}
           color={overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-chart-2/10 text-chart-2"}
         />
         <StatCard
           icon={Percent}
-          label="Juros Médio (credores)"
+          label="Juros médios dos credores"
           value={avgInterest > 0 ? `${avgInterest.toFixed(2)}% a.m.` : "—"}
           sub={`${store.creditors.length} credores`}
           color="bg-yellow-500/10 text-yellow-500"
         />
         <StatCard
           icon={Clock}
-          label="Próximo Vencimento"
-          value={nextInstallment ? `R$ ${nextInstallment.installmentAmount.toLocaleString("pt-BR")}` : "—"}
-          sub={nextInstallment ? `${nextInstallment.bankName} · ${new Date(nextInstallment.dueDate).toLocaleDateString("pt-BR")}` : "sem parcelas"}
+          label="Próximo vencimento"
+          value={nextInstallment ? money(nextInstallment.installmentAmount) : "—"}
+          sub={nextInstallment ? `${nextInstallment.bankName} · ${new Date(`${nextInstallment.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}` : "sem parcelas"}
           color="bg-primary/10 text-primary"
         />
         <StatCard
           icon={Flame}
-          label="Maior Dívida"
-          value={highestDebt ? `R$ ${highestDebt.limitUsed.toLocaleString("pt-BR")}` : "—"}
+          label="Maior dívida"
+          value={highestDebt ? money(highestDebt.limitUsed) : "—"}
           sub={highestDebt?.name ?? ""}
           color="bg-destructive/10 text-destructive"
         />
@@ -718,14 +602,9 @@ export default function DividaPage() {
 
       {/* Debt cards per creditor - sorted by urgency */}
       <section>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-9 h-9 rounded-xl bg-destructive/10 flex items-center justify-center">
-            <Zap className="w-4.5 h-4.5 text-destructive" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground tracking-tight">Dívidas por Urgência</h2>
-            <p className="text-xs text-muted-foreground">Ordenado por maior taxa de juros</p>
-          </div>
+        <div className="mb-4">
+          <h2 className="text-lg font-semibold">Credores por urgência</h2>
+          <p className="text-sm text-muted-foreground">Maior taxa de juros primeiro</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {sortedCreditors.map(c => (

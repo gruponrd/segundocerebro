@@ -107,7 +107,7 @@ export function CreditorWidget({ creditors, totalDebt, totalPaid, onAdd, onRemov
     <div className="glass-card rounded-2xl p-5 animate-float-in" style={{ animationDelay: "300ms" }}>
       <div className="flex items-center gap-2 mb-4">
         <Users className="w-4 h-4 text-muted-foreground" />
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Credores</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">Credores</h3>
       </div>
 
       <div className="card-inset mb-4 p-3 rounded-xl bg-secondary/40">

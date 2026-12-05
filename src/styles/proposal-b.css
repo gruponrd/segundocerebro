@@ -1,0 +1,380 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400..700&family=Plus+Jakarta+Sans:wght@400..700&display=swap");
+
+/*
+ * Proposta B — grade de cards ("bento"), menu em pílulas, números grandes em Sora.
+ * Referências: painéis financeiros escuros do Pinterest (bento, rosca por categoria,
+ * barras por mês, card de destaque colorido, barra inferior flutuante no celular).
+ * Tudo aqui fica sob [data-proposal="b"]; a Proposta A continua intacta.
+ *
+ *   preto        #000000  fundo
+ *   grafite      #0E1117  cards        #161A22 áreas internas      #232834 linhas
+ *   tinta        #F1F4F8  texto        #8D96A7 texto secundário
+ *   azul         #2F6BFF  ação, destaque e brilho do card principal
+ *   entrada      #43D39B   saída #FF7D7D
+ *   Categorias (validadas para o fundo escuro): #338ced #e76624 #00a888 #d28e05 #e24d8b #9887ef
+ */
+[data-proposal="b"] {
+  --card: 222 24% 7%;
+  --popover: 222 24% 8%;
+  --secondary: 220 21% 11%;
+  --muted: 220 21% 11%;
+  --border: 222 19% 17%;
+  --input: 222 16% 22%;
+  --foreground: 216 33% 96%;
+  --card-foreground: 216 33% 96%;
+  --muted-foreground: 219 12% 60%;
+  --primary: 223 100% 59%;
+  --primary-text: 222 100% 78%;
+  --ring: 222 100% 72%;
+  --accent: 222 100% 78%;
+  --income: 156 62% 55%;
+  --expense: 0 100% 75%;
+  --font-display: "Sora", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --radius: 1rem;
+  --radius-panel: 22px;
+  --radius-inner: 14px;
+  --radius-control: 999px;
+  --content-width: 1320px;
+}
+[data-proposal="b"].light {
+  --card: 0 0% 100%; --popover: 0 0% 100%; --secondary: 220 20% 95%; --muted: 220 20% 95%;
+  --border: 220 16% 88%; --input: 220 14% 78%; --foreground: 222 30% 9%; --card-foreground: 222 30% 9%;
+  --muted-foreground: 220 9% 40%; --primary: 223 90% 52%; --primary-text: 223 85% 42%;
+}
+[data-proposal="b"] body { font-family: var(--font-body); letter-spacing: -0.005em; }
+[data-proposal="b"] h1, [data-proposal="b"] h2, [data-proposal="b"] h3 { font-stretch: normal; letter-spacing: -0.02em; }
+
+/* ───────── Casca: menu em pílulas no topo ───────── */
+.sb-brand, .sb-pillnav { display: none; }
+.sc-proposal-toggle { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: 999px; background: var(--sc-inset); border: 1px solid var(--sc-line); }
+.sc-proposal-toggle button { min-width: 30px; min-height: 28px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; color: var(--sc-ink-2); }
+.sc-proposal-toggle button[aria-pressed="true"] { background: var(--sc-ink); color: var(--sc-bg); }
+
+[data-proposal="b"] .sc-main { margin-left: 0; }
+[data-proposal="b"] .sc-topbar { min-height: 76px; padding: 0 var(--space-6); gap: var(--space-4); background: hsl(var(--background) / 0.82); border-bottom: 0; }
+[data-proposal="b"] .sb-brand { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: -0.02em; white-space: nowrap; }
+[data-proposal="b"] .sb-brand svg { color: var(--sc-blue-text); }
+[data-proposal="b"] .sb-pillnav { display: inline-flex; gap: 2px; margin-inline: auto; padding: 4px; border-radius: 999px; background: var(--sc-panel); border: 1px solid var(--sc-line); }
+[data-proposal="b"] .sb-pillnav a { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 16px; border-radius: 999px; color: var(--sc-ink-2); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+[data-proposal="b"] .sb-pillnav a:hover { color: var(--sc-ink); background: var(--sc-inset); }
+[data-proposal="b"] .sb-pillnav a.active { background: var(--sc-ink); color: var(--sc-bg); }
+[data-proposal="b"] .sb-pillnav a.active svg { color: var(--sc-bg); }
+[data-proposal="b"] .sc-actions { margin-left: 0; }
+[data-proposal="b"] .sc-icon-button { border-radius: 999px; border: 1px solid var(--sc-line); background: var(--sc-panel); }
+[data-proposal="b"] .sc-new-entry { border-radius: 999px; min-height: 40px; padding: 0 18px; box-shadow: 0 8px 24px -10px hsl(var(--primary) / 0.8); }
+[data-proposal="b"] .sc-preview-banner { text-align: center; border-bottom: 0; background: transparent; }
+
+/* Seções com abas: título grande e abas em pílula */
+[data-proposal="b"] .sc-section-head { padding-top: var(--space-4); }
+[data-proposal="b"] .sc-section-head h1 { font-size: 36px; font-weight: 600; letter-spacing: -0.03em; }
+[data-proposal="b"] .sc-tabs { display: inline-flex; gap: 2px; padding: 4px; border: 1px solid var(--sc-line); border-radius: 999px; background: var(--sc-panel); max-width: 100%; }
+[data-proposal="b"] .sc-tabs a { padding: 8px 16px; border-radius: 999px; font-size: var(--text-sm); font-weight: 600; }
+[data-proposal="b"] .sc-tabs a.active { background: var(--sc-inset); color: var(--sc-ink); }
+[data-proposal="b"] .sc-tabs a.active::after { display: none; }
+[data-proposal="b"] .page-heading h1 { font-size: 30px; }
+
+/* Superfícies maiores e mais arredondadas em todas as telas */
+[data-proposal="b"] .sc-panel { padding: 22px; }
+[data-proposal="b"] .sc-figure, [data-proposal="b"] .sc-hero-figure { font-stretch: normal; letter-spacing: -0.035em; }
+[data-proposal="b"] button.rounded-md, [data-proposal="b"] .rounded-md:where(button) { border-radius: 999px; }
+
+/* ───────── Início B ───────── */
+.sb-home { width: 100%; max-width: var(--content-width); margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-7); display: grid; gap: var(--space-4); }
+.sb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-2); }
+.sb-head p { color: var(--sc-ink-2); font-size: var(--text-sm); }
+.sb-head h1 { font-size: 44px; font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; margin-top: 4px; }
+.sb-period { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--sc-panel); border: 1px solid var(--sc-line); }
+.sb-period button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: var(--sc-ink-2); }
+.sb-period button:hover:not(:disabled) { background: var(--sc-inset); color: var(--sc-ink); }
+.sb-period button:disabled { opacity: 0.3; }
+.sb-period select { border: 0; background: transparent; color: var(--sc-ink); font-weight: 600; font-size: var(--text-sm); padding: 0 6px; }
+
+.sb-bento {
+  display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Topo: resultado do mês, renda, saídas e saúde; depois dívida e dica; gráficos; listas. */
+  grid-template-areas:
+    "bal bal bal bal bal debt debt debt debt health health health"
+    "bars bars bars bars bars donut donut donut donut ins ins ins"
+    "cards cards cards cards goals goals goals goals fc fc fc fc";
+}
+.sb-hero { grid-area: hero; } .sb-inc { grid-area: inc; } .sb-out { grid-area: out; }
+.sb-bento > .sc-debt { grid-area: debt; } .sb-insight { grid-area: ins; } .sb-bars { grid-area: bars; } .sb-donut { grid-area: donut; }
+.sb-due { grid-area: due; } .sb-cards { grid-area: cards; } .sb-health { grid-area: health; } .sb-goals { grid-area: goals; } .sb-forecast { grid-area: fc; }
+
+.sb-card { position: relative; min-width: 0; padding: 20px 22px; border-radius: var(--radius-panel); background: var(--sc-panel); border: 1px solid var(--sc-line); display: flex; flex-direction: column; }
+.sb-card-head { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; }
+.sb-card-head h2 { display: flex; align-items: center; gap: 2px; margin-right: auto; font-family: var(--font-body); font-size: 13.5px; font-weight: 600; color: var(--sc-ink-2); letter-spacing: 0; }
+.sb-round-link { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--sc-line); color: var(--sc-ink-2); }
+.sb-round-link:hover { color: var(--sc-ink); background: var(--sc-inset); }
+.sb-hint { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; color: var(--sc-ink-2); }
+.sb-hint:hover { color: var(--sc-ink); }
+
+.sb-money { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.035em; white-space: nowrap; }
+.sb-money small { font-size: 0.5em; font-weight: 500; color: var(--sc-ink-2); letter-spacing: 0; }
+.sb-money small:first-child { margin-right: 0.2em; vertical-align: 0.6em; }
+.sb-delta { margin-top: 6px; font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-delta span { opacity: 0.8; }
+.sb-delta.is-good { color: var(--sc-income); }
+.sb-delta.is-bad { color: var(--sc-expense); }
+.sb-delta strong { color: var(--sc-ink); font-weight: 600; }
+
+/* O destaque: resultado do mês, com o único brilho da tela */
+.sb-hero { background: radial-gradient(120% 95% at 0% 0%, hsl(var(--primary) / 0.32), transparent 58%), var(--sc-panel); border-color: hsl(var(--primary) / 0.35); color: var(--sc-blue-text); }
+.sb-hero.is-negative { background: radial-gradient(120% 95% at 0% 0%, hsl(var(--expense) / 0.2), transparent 58%), var(--sc-panel); border-color: hsl(var(--expense) / 0.3); color: var(--sc-expense); }
+.sb-hero-value { margin-top: var(--space-4); font-size: clamp(44px, 4.6vw, 68px); font-weight: 600; line-height: 1; color: var(--sc-ink); }
+.sb-spark { width: 100%; height: 120px; margin-top: auto; padding-top: var(--space-4); overflow: visible; }
+.sb-spark .sb-spark-line, .sb-proj-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sb-spark circle { fill: currentColor; stroke: var(--sc-panel); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sb-spark circle.is-negative { fill: var(--sc-expense); }
+.sb-zero { stroke: var(--sc-line-strong); stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
+.sb-spark-labels { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--sc-ink-2); text-transform: capitalize; }
+
+.sb-kpi-value { margin-top: var(--space-3); font-size: 30px; font-weight: 600; line-height: 1.1; }
+.sb-kpi-icon { position: absolute; top: 20px; right: 22px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; }
+.sb-kpi-icon.is-income { background: hsl(var(--income) / 0.14); color: var(--sc-income); }
+.sb-kpi-icon.is-outflow { background: hsl(var(--expense) / 0.14); color: var(--sc-expense); }
+.sb-kpi .sb-card-head h2 { padding-right: 36px; }
+
+.sb-insight { background: var(--sc-blue); border-color: transparent; color: #fff; }
+.sb-insight-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgb(255 255 255 / 0.18); }
+.sb-insight h2 { margin-top: var(--space-3); font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.25; }
+.sb-insight p { margin-top: 6px; font-size: var(--text-sm); line-height: 1.5; color: rgb(255 255 255 / 0.85); }
+.sb-insight-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: auto; padding: 8px 14px; border-radius: 999px; background: #fff; color: #0b1b4a; font-size: var(--text-xs); font-weight: 700; }
+.sb-insight-link:hover { background: rgb(255 255 255 / 0.9); }
+.sb-insight > p + .sb-insight-link { margin-top: var(--space-3); }
+
+.sb-legend { display: flex; gap: var(--space-3); font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-legend li { display: flex; align-items: center; gap: 6px; }
+.sb-legend i { width: 8px; height: 8px; border-radius: 2px; }
+.sb-legend i.is-income, .sb-bar-pair i.is-income { background: var(--sc-income); }
+.sb-legend i.is-outflow, .sb-bar-pair i.is-outflow { background: var(--sc-expense); }
+.sb-chart-caption { min-height: 20px; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-chart-caption strong { color: var(--sc-ink); font-weight: 600; }
+.sb-bar-plot { display: flex; align-items: stretch; gap: var(--space-2); height: 200px; margin-top: var(--space-3); border-bottom: 1px solid var(--sc-line); }
+.sb-bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 12px; padding-top: 8px; opacity: 0.55; transition: opacity 160ms ease, background-color 160ms ease; }
+.sb-bar-group.is-current, .sb-bar-group.is-hover, .sb-bar-group:focus-visible { opacity: 1; }
+.sb-bar-group.is-hover { background: hsl(var(--foreground) / 0.04); }
+.sb-bar-pair { flex: 1; display: flex; align-items: flex-end; gap: 4px; width: 100%; justify-content: center; }
+.sb-bar-pair i { width: min(16px, 30%); min-height: 2px; border-radius: 6px 6px 2px 2px; }
+.sb-bar-label { padding: 8px 0; font-size: 11px; color: var(--sc-ink-2); text-transform: capitalize; }
+
+.sb-donut-body { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-5); align-items: center; margin-top: var(--space-3); flex: 1; }
+.sb-donut-chart { position: relative; width: 170px; height: 170px; }
+.sb-donut-chart svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sb-donut-track { fill: none; stroke: var(--sc-inset); stroke-width: 18; }
+.sb-donut-slice { fill: none; stroke-width: 18; stroke-linecap: butt; transition: opacity 160ms ease; cursor: default; }
+.sb-donut-slice.is-dim { opacity: 0.3; }
+.sb-donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 2px; }
+.sb-donut-center span { font-size: 11px; color: var(--sc-ink-2); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-donut-center strong { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+.sb-donut-legend { display: grid; gap: 2px; min-width: 0; }
+.sb-donut-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 36px; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; font-size: var(--text-sm); }
+.sb-donut-legend li.is-active { background: var(--sc-inset); }
+.sb-donut-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.sb-donut-legend span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-donut-legend strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sb-donut-legend small { text-align: right; color: var(--sc-ink-2); font-size: var(--text-xs); }
+
+.sb-list { display: grid; margin-top: var(--space-3); }
+.sb-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 10px 0; border-top: 1px solid var(--sc-line); }
+.sb-date { display: grid; place-items: center; min-width: 52px; padding: 6px 8px; border-radius: 10px; background: var(--sc-inset); font-size: 11px; font-weight: 600; color: var(--sc-ink-2); white-space: nowrap; }
+.sb-date.is-late { background: hsl(var(--expense) / 0.14); color: var(--sc-expense); }
+.sb-list-name { display: grid; gap: 2px; min-width: 0; }
+.sb-list-name strong { font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-list-name small { font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-list-value { font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sb-card-row { grid-template-columns: auto minmax(0, 1fr) !important; }
+.sb-card-chip { width: 34px; height: 24px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15); }
+.sb-meter { display: block; height: 6px; margin: 4px 0 2px; border-radius: 999px; background: var(--sc-inset); overflow: hidden; }
+.sb-meter span { display: block; height: 100%; border-radius: inherit; background: var(--sc-blue); }
+.sb-meter span.is-high { background: var(--sc-expense); }
+.sb-empty { padding: var(--space-4) 0; font-size: var(--text-sm); color: var(--sc-ink-2); border-top: 0 !important; display: block !important; }
+
+.sb-health { padding: 18px; }
+.sb-health .sc-health { flex: 1; margin: 0; padding: 0; background: transparent; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: center; row-gap: var(--space-2); }
+.sb-health .sc-health-gauge svg { width: 180px; }
+.sb-health .sc-health-copy h3 { justify-content: center; font-family: var(--font-body); }
+.sb-health .sc-health-copy strong { font-size: 22px; }
+.sb-health .sc-health-stages { justify-content: center; }
+
+.sb-goal-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+.sb-goal-list li { position: relative; display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-inner); background: var(--sc-inset); }
+.sb-goal-list svg { width: 56px; height: 56px; transform: rotate(-90deg); }
+.sb-goal-pct { position: absolute; top: calc(var(--space-3) + 28px); left: calc(var(--space-3) + 28px); transform: translate(-50%, -50%); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sb-ring-track { fill: none; stroke: hsl(var(--foreground) / 0.08); stroke-width: 5; }
+.sb-ring { fill: none; stroke: var(--sc-blue-text); stroke-width: 5; stroke-linecap: round; }
+
+.sb-forecast { color: var(--sc-blue-text); }
+.sb-forecast .sb-kpi-value { color: var(--sc-ink); }
+.sb-proj { width: 100%; height: 100px; margin-top: auto; padding-top: var(--space-3); overflow: visible; }
+.sb-proj circle { fill: currentColor; stroke: var(--sc-panel); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sb-proj circle.is-estimate { fill: var(--sc-panel); stroke: currentColor; }
+
+.sb-footnote { font-size: var(--text-xs); color: var(--sc-ink-2); text-align: center; }
+
+/* ───────── Responsivo ───────── */
+@media (max-width: 1279px) {
+  [data-proposal="b"] .sb-pillnav a:not(.active) { padding: 0 11px; }
+  [data-proposal="b"] .sb-pillnav a:not(.active) { font-size: 0; gap: 0; }
+  [data-proposal="b"] .sb-pillnav a:not(.active) svg { width: 18px; height: 18px; }
+  [data-proposal="b"] .sb-brand span { display: none; }
+}
+@media (max-width: 1100px) {
+  .sb-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "bal bal" "debt health" "bars bars" "donut ins" "cards goals" "fc fc";
+  }
+  .sb-goal-list { grid-template-columns: minmax(0, 1fr); }
+  .sb-goal-list li { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
+}
+@media (max-width: 1023px) {
+  [data-proposal="b"] .sb-pillnav, [data-proposal="b"] .sb-brand { display: none; }
+  [data-proposal="b"] .sc-topbar { min-height: 58px; padding: 0 var(--space-4); }
+  [data-proposal="b"] .sc-main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  [data-proposal="b"] .sc-tabbar {
+    inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; height: 66px; padding: 6px; border-radius: 26px;
+    background: hsl(var(--card) / 0.92); border: 1px solid var(--sc-line); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.9);
+  }
+  [data-proposal="b"] .sc-tabbar a { border-radius: 20px; }
+  [data-proposal="b"] .sc-tabbar a.active { background: var(--sc-inset); }
+  .sb-home { padding: var(--space-2) var(--space-4) var(--space-6); }
+}
+@media (max-width: 640px) {
+  .sb-head h1 { font-size: 34px; }
+  .sb-head { margin-bottom: 0; }
+  .sb-period { width: 100%; justify-content: space-between; }
+  .sb-bento {
+    gap: 12px;
+    grid-template-areas: "bal bal" "health health" "debt debt" "ins ins" "bars bars" "donut donut" "cards cards" "goals goals" "fc fc";
+  }
+  .sb-card { padding: 16px; border-radius: 20px; }
+  .sb-hero { padding: 20px 18px; }
+  .sb-hero-value { font-size: 46px; }
+  .sb-kpi-value { font-size: 22px; }
+  .sb-kpi-icon { top: 14px; right: 14px; width: 28px; height: 28px; }
+  .sb-kpi .sb-card-head h2 { font-size: 12.5px; }
+  .sb-bar-plot { height: 160px; }
+  .sb-donut-body { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .sb-donut-legend { width: 100%; }
+  [data-proposal="b"] .sc-section-head h1 { display: none; }
+}
+[data-proposal="b"] .sc-actions { flex-wrap: nowrap; white-space: nowrap; }
+[data-proposal="b"] .sc-new-entry { white-space: nowrap; }
+@media (max-width: 1500px) { [data-proposal="b"] .sc-new-entry span { display: none; } [data-proposal="b"] .sc-new-entry { padding: 0 12px; } }
+@media (max-width: 1500px) { [data-proposal="b"] .sc-export button > span { display: none; } }
+[data-proposal="b"] .sc-export button { border-radius: 999px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .sb-kpi .sb-delta span { display: none; }
+  .sb-kpi .sb-hint { display: none; }
+}
+
+/* ───────── Cards menores (v2) ───────── */
+.sb-home { gap: var(--space-3); }
+.sb-head h1 { font-size: 36px; }
+.sb-card { padding: 16px 18px; border-radius: 20px; }
+.sb-card-head { min-height: 28px; }
+.sb-card-head h2 { font-size: 13px; }
+.sb-round-link { width: 28px; height: 28px; }
+.sb-hero-value { margin-top: var(--space-3); font-size: clamp(40px, 3.6vw, 54px); }
+.sb-spark { height: 96px; padding-top: var(--space-3); }
+.sb-kpi-value { margin-top: var(--space-2); font-size: 23px; }
+.sb-kpi-icon { top: 16px; right: 16px; width: 28px; height: 28px; }
+.sb-kpi .sb-card-head h2 { padding-right: 30px; }
+.sb-kpi .sb-delta span { display: none; }
+.sb-insight h2 { font-size: 16px; margin-top: var(--space-2); }
+.sb-bar-plot { height: 150px; }
+.sb-chart-caption { margin-top: 4px; }
+.sb-donut-body { grid-template-columns: 128px minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-2); }
+.sb-donut-chart { width: 128px; height: 128px; }
+.sb-donut-center strong { font-size: 13px; }
+.sb-donut-legend li { padding: 4px 6px; font-size: var(--text-xs); grid-template-columns: 9px minmax(0, 1fr) auto 30px; }
+.sb-list { margin-top: var(--space-2); }
+.sb-list li { padding: 8px 0; gap: var(--space-2); }
+.sb-date { min-width: 46px; padding: 4px 6px; }
+.sb-due .sb-list li:nth-child(n+4) { display: none; }
+.sb-proj { height: 80px; }
+
+/* Saúde financeira compacta no topo: medidor à esquerda, status à direita */
+.sb-health { padding: 14px 18px; }
+.sb-health .sc-health { grid-template-columns: 116px minmax(0, 1fr); justify-items: start; text-align: left; align-items: center; column-gap: var(--space-4); row-gap: 4px; }
+.sb-health .sc-health-gauge svg { width: 116px; }
+.sb-health .sc-health-copy h3 { justify-content: flex-start; }
+.sb-health .sc-health-copy strong { font-size: 20px; }
+.sb-health .sc-health-copy p { font-size: 11.5px; }
+.sb-health .sc-health-stages { grid-column: 1 / -1; justify-content: flex-start; font-size: 11px; }
+
+/* Cartão de dívida da Proposta A, na linguagem da B */
+.sb-bento > .sc-debt { padding: 16px 18px; border-radius: 20px; display: flex; flex-direction: column; }
+.sb-bento > .sc-debt .sc-panel-head { margin-bottom: var(--space-2); }
+.sb-bento > .sc-debt .sc-panel-head h2 { font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--sc-ink-2); }
+.sb-bento > .sc-debt .sc-debt-values .cl-amount, .sb-bento > .sc-debt > .cl-amount { font-size: 23px; letter-spacing: -0.03em; }
+.sb-bento > .sc-debt .sc-debt-split { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-3) 0 var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--sc-line); }
+.sb-bento > .sc-debt .sc-debt-split > div { display: grid; gap: 2px; padding: 0; border-top: 0; font-size: 11.5px; }
+.sb-bento > .sc-debt .sc-debt-split dd { font-size: var(--text-sm); font-weight: 600; }
+.sb-bento > .sc-debt > .sc-text-link { margin-top: auto; }
+
+/* Objetivos em linhas, para caber em um terço da largura */
+.sb-goal-list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-top: var(--space-2); }
+.sb-goal-list li { grid-template-columns: 44px minmax(0, 1fr); align-items: center; padding: 8px 10px; gap: var(--space-3); }
+.sb-goal-list svg { width: 44px; height: 44px; }
+.sb-goal-pct { top: 50%; left: calc(10px + 22px); font-size: 10.5px; }
+.sb-ring-track, .sb-ring { stroke-width: 4.5; }
+
+@media (max-width: 640px) {
+  .sb-health .sc-health { grid-template-columns: 104px minmax(0, 1fr); }
+  .sb-health .sc-health-gauge svg { width: 104px; }
+  .sb-donut-body { grid-template-columns: 120px minmax(0, 1fr); justify-items: stretch; }
+  .sb-donut-chart { width: 120px; height: 120px; }
+}
+@media (min-width: 1101px) {
+  .sb-insight { justify-content: center; }
+  .sb-insight .sb-insight-link { margin-top: var(--space-3); }
+}
+@media (max-width: 640px) {
+  .sb-bento > .sc-debt .sc-debt-split { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; border-top: 0; }
+  .sb-bento > .sc-debt .sc-debt-split > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--sc-line); font-size: var(--text-xs); }
+  .sb-donut-body { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .sb-donut-chart { width: 150px; height: 150px; }
+  .sb-donut-legend { width: 100%; }
+}
+
+/* ───────── Balanço do mês (substitui o destaque grande) ───────── */
+.sb-balance { grid-area: bal; }
+.sb-balance-result { display: grid; gap: 2px; margin-top: var(--space-1); }
+.sb-balance-result > span { display: flex; align-items: center; font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-balance-result > p { font-size: 30px; font-weight: 600; line-height: 1.1; }
+.sb-balance-result .sb-money small { color: inherit; opacity: 0.7; }
+.sb-balance-result .sb-delta { margin-top: 0; }
+.sb-flow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--sc-line); }
+.sb-flow > div { display: grid; gap: 4px; min-width: 0; }
+.sb-flow dt { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); color: var(--sc-ink-2); }
+.sb-flow dt > i { width: 8px; height: 8px; border-radius: 2px; }
+.sb-flow dt > i.is-income { background: var(--sc-income); }
+.sb-flow dt > i.is-outflow { background: var(--sc-expense); }
+.sb-flow dd { font-size: 20px; font-weight: 600; }
+.sb-flow small { font-size: 11.5px; color: var(--sc-ink-2); line-height: 1.45; }
+.sb-flow small strong { color: var(--sc-ink); font-weight: 600; }
+.sb-flow-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; background: var(--sc-inset); overflow: hidden; }
+.sb-flow-bar i { display: block; height: 100%; }
+.sb-flow-bar i.is-income { background: var(--sc-income); }
+.sb-flow-bar i.is-outflow { background: var(--sc-expense); }
+.sb-flow-bar i.is-pending { opacity: 0.35; }
+.sb-inline-link { color: inherit; text-decoration: underline; text-decoration-color: var(--sc-line-strong); text-underline-offset: 3px; }
+.sb-inline-link:hover { color: var(--sc-ink); }
+.sb-arrears { display: block; margin-top: var(--space-3); padding: 8px 12px; border-radius: 12px; background: hsl(var(--expense) / 0.12); color: var(--sc-expense); font-size: var(--text-xs); font-weight: 600; }
+.sb-flow-key { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: var(--space-3); font-size: 11px; color: var(--sc-ink-2); }
+.sb-flow-key i { width: 14px; height: 6px; border-radius: 999px; background: var(--sc-ink-2); }
+.sb-flow-key i.is-pending { opacity: 0.35; margin-left: var(--space-2); }
+
+/* Saúde financeira em coluna estreita no topo */
+@media (min-width: 1101px) {
+  .sb-health .sc-health { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .sb-health .sc-health-gauge svg { width: 150px; }
+  .sb-health .sc-health-copy h3, .sb-health .sc-health-stages { justify-content: center; }
+}
+@media (max-width: 640px) {
+  .sb-flow { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .sb-balance-result > p { font-size: 28px; }
+}
+.sb-delta span { margin-left: 0.25em; }

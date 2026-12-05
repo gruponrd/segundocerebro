@@ -28,7 +28,7 @@ it("animates the two new-period plots together and cancels interrupted motion wi
   page.rerender(<WorkspaceMotion>{content}</WorkspaceMotion>);
   expect(animate).toHaveBeenCalledTimes(3);
   expect(animate.mock.calls[0][1]).toMatchObject({ duration: 260 });
-  state.pathname = "/fluxo";
+  state.pathname = "/lancamentos";
   page.rerender(<WorkspaceMotion>{content}</WorkspaceMotion>);
   expect(cancel).toHaveBeenCalledTimes(3);
   expect(screen.getByLabelText("Rascunho")).toBe(input);
@@ -65,13 +65,13 @@ it("reveals opened details without replacing their content and respects reduced 
 
 it("waits for lazy route content and abandons interrupted navigation", async () => {
   const page = render(<WorkspaceMotion>{content}</WorkspaceMotion>);
-  state.pathname = "/carteira";
+  state.pathname = "/cartoes";
   page.rerender(<WorkspaceMotion><div className="workspace-route-loading">Carregando</div></WorkspaceMotion>);
   expect(animate).not.toHaveBeenCalled();
   page.rerender(<WorkspaceMotion><div>Página pronta</div></WorkspaceMotion>);
   await waitFor(() => expect(animate).toHaveBeenCalledOnce());
   animate.mockClear();
-  state.pathname = "/fluxo";
+  state.pathname = "/lancamentos";
   page.rerender(<WorkspaceMotion><div className="workspace-route-loading">Carregando</div></WorkspaceMotion>);
   page.unmount();
   await Promise.resolve();

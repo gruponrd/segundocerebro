@@ -18,7 +18,7 @@ export function DolphinEffect() {
     <div className="glass-card rounded-2xl p-5 animate-float-in">
       <div className="flex items-center gap-2 mb-4">
         <Anchor className="w-5 h-5 text-primary" />
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+        <h3 className="text-sm font-medium text-muted-foreground">
           Efeito Dolphin
         </h3>
       </div>

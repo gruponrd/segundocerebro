@@ -85,11 +85,8 @@ export function DebtTrackingChart() {
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-chart-2/10 flex items-center justify-center">
-              <TrendingUp className="w-4.5 h-4.5 text-chart-2" />
-            </div>
             <div>
-              <CardTitle className="text-lg font-bold tracking-tight">Progresso de Quitação</CardTitle>
+              <CardTitle className="text-lg font-bold tracking-tight">Progresso da quitação</CardTitle>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <Info className="w-3 h-3" /> Considera apenas parcelas pagas e amortização de credores
               </p>

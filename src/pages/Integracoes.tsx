@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { isPreviewMode } from "@/lib/previewMode";
+import { rememberTelegramStatus } from "@/lib/integrationStatus";
 import { money } from "@/lib/planningTools";
 import { TelegramReminders, type ReminderPreferences, type ReminderStatus } from "@/components/TelegramReminders";
 
@@ -45,6 +46,7 @@ export default function IntegracoesPage() {
         : await accountAction<ConnectionStatus>("status");
       if (!mounted.current) return;
       setStatus(next);
+      rememberTelegramStatus(next.configured);
       setError("");
       if (next.connected) setPairing(null);
       const latest = next.history[0]?.id ?? null;
@@ -135,7 +137,7 @@ export default function IntegracoesPage() {
       </div>
       <TelegramReminders status={status?.reminders} connected={!!status?.connected} busy={busy || loading} save={saveReminders} />
       <section className="glass-card p-5 sm:p-6" aria-labelledby="telegram-history-title">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="telegram-history-title" className="text-lg font-semibold">Últimos lançamentos pelo bot</h2><div className="flex flex-wrap gap-4"><Link to="/carteira" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">Abrir Carteira <ArrowRight className="h-4 w-4" /></Link><Link to="/fluxo" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">Abrir Fluxo <ArrowRight className="h-4 w-4" /></Link></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="telegram-history-title" className="text-lg font-semibold">Últimos lançamentos pelo bot</h2><div className="flex flex-wrap gap-4"><Link to="/cartoes" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">Abrir Carteira <ArrowRight className="h-4 w-4" /></Link><Link to="/lancamentos" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">Abrir Fluxo <ArrowRight className="h-4 w-4" /></Link></div></div>
         {status?.history.length ? <ul className="mt-5 divide-y divide-border/50">{status.history.map(item => <li key={item.id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{item.label}</p><p className="mt-1 text-xs text-muted-foreground">{MONTHS[item.month - 1]} {item.year} · {item.kind === "credit" ? `Crédito · ${item.credit?.bankName ?? "Cartão"} · ${item.credit?.installments ?? 1}x` : item.kind === "expenses" ? "Despesa" : "Receita"}</p></div><span className={`shrink-0 text-sm font-semibold tabular-nums ${item.kind === "incomes" ? "text-income" : "text-expense"}`}>{money(Number(item.amount))}</span></li>)}</ul>
           : <p className="mt-4 text-sm text-muted-foreground">{status?.connected ? "Os lançamentos confirmados no Telegram aparecerão aqui." : "Conecte o Telegram para acompanhar seus lançamentos por aqui."}</p>}
       </section>

@@ -59,6 +59,8 @@ export interface PendingPayment {
   dueDate: string | null;
   overdue: boolean;
   route: string;
+  /** Parcela de um mês anterior que continua sem pagamento. Não entra nos totais do mês. */
+  carriedOver?: boolean;
 }
 
 /** Undated cashflow entries stay undated; payment status is never inferred from the date. */
@@ -67,16 +69,20 @@ export function pendingPayments(month: CashflowMonth, banks: Bank[], today = new
   const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const entries: PendingPayment[] = month.expenses.flatMap((item, index) => item.paid ? [] : [{
     id: `expense-${index}`, title: item.label, source: "Fluxo de caixa", amount: item.amount,
-    dueDate: null, overdue: false, route: "/fluxo",
+    dueDate: null, overdue: false, route: "/lancamentos",
   }]);
   for (const bank of banks) {
     if (bank.status === "cancelado") continue;
     for (const item of bank.installments) {
-      if (item.status === "pago") continue;
-      if (period === undefined || installmentPeriods(item.dueDate)?.reference !== period) continue;
+      if (item.status === "pago" || period === undefined) continue;
+      const reference = installmentPeriods(item.dueDate)?.reference;
+      if (reference === undefined || reference > period) continue;
       const due = new Date(`${item.dueDate}T00:00:00`);
+      const overdue = item.status === "atrasado" || due.getTime() < startOfDay;
+      // Atrasos de meses anteriores continuam na lista até serem pagos, como em Vencimentos no Fluxo.
+      if (reference < period && !overdue) continue;
       entries.push({ id: `${bank.id}-${item.id}`, title: item.description, source: bank.name, amount: item.installmentAmount,
-        dueDate: item.dueDate, overdue: item.status === "atrasado" || due.getTime() < startOfDay, route: "/carteira" });
+        dueDate: item.dueDate, overdue, route: "/cartoes", carriedOver: reference < period });
     }
   }
   return entries.sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"));

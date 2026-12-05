@@ -70,7 +70,7 @@ export function SmartEntryPanel({ proposal = false }: { proposal?: boolean }) {
         {proposal ? <h2>Lançamento rápido</h2> : <>
           <Sparkles className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold text-foreground">Lançamento inteligente</h3>
-          <span className="ml-auto text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span className="ml-auto text-xs  text-muted-foreground">
             {currentCashflow.month} {currentCashflow.year}
           </span>
         </>}
@@ -173,14 +173,14 @@ export function SmartEntryPanel({ proposal = false }: { proposal?: boolean }) {
       ) : <>
       <div className="grid grid-cols-2 gap-2 pt-1">
         <div className="rounded-xl border border-border/60 bg-secondary/30 p-3">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Projeção do mês</p>
+          <p className="text-xs  text-muted-foreground">Projeção do mês</p>
           <p className={`text-money text-sm mt-1 ${nextExpected < 0 ? "text-expense" : "text-income"}`}>{brl(nextExpected)}</p>
           <p className="text-[10px] text-muted-foreground mt-1">
             {brl(totalIncome)} entradas − {brl(totalExpense)} saídas
           </p>
         </div>
         <div className="rounded-xl border border-border/60 bg-secondary/30 p-3">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground inline-flex items-center gap-1">
+          <p className="text-xs  text-muted-foreground inline-flex items-center gap-1">
             <Zap className="w-3 h-3" /> Caixa real
           </p>
           <p className={`text-money text-sm mt-1 ${nextLive < 0 ? "text-expense" : "text-income"}`}>{brl(nextLive)}</p>

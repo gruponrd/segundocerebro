@@ -78,11 +78,8 @@ export function AnnualSubscriptionsCard() {
     <Card className="glass-card border-primary/20">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <div className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
-            <Repeat className="w-5 h-5 text-primary" />
-          </div>
           <div>
-            <div>Assinaturas & Serviços (Anual)</div>
+            <div>Assinaturas e serviços no ano</div>
             <p className="text-xs text-muted-foreground font-normal">
               Detectado automaticamente em despesas e cartões
             </p>
@@ -99,19 +96,19 @@ export function AnnualSubscriptionsCard() {
             {/* KPIs */}
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl bg-secondary/30 border border-border/40 p-3">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Mensal</p>
+                <p className="text-xs text-muted-foreground ">Mensal</p>
                 <p className="text-money text-lg font-semibold text-foreground mt-1">
                   R$ {totalMonthly.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
                 </p>
               </div>
               <div className="rounded-xl bg-primary/10 border border-primary/30 p-3">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Anual</p>
+                <p className="text-xs text-muted-foreground ">Anual</p>
                 <p className="text-money text-lg font-semibold text-primary mt-1">
                   R$ {totalAnnual.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
                 </p>
               </div>
               <div className="rounded-xl bg-secondary/30 border border-border/40 p-3">
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Serviços</p>
+                <p className="text-xs text-muted-foreground ">Serviços</p>
                 <p className="text-money text-lg font-semibold text-foreground mt-1">{subs.length}</p>
               </div>
             </div>
@@ -141,7 +138,7 @@ export function AnnualSubscriptionsCard() {
                 <div key={s.name} className="flex items-center gap-3 p-2.5 rounded-lg bg-secondary/20 border border-border/30">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: COLORS[i % COLORS.length] }} />
                   <span className="text-sm text-foreground flex-1 truncate">{s.name}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/40 text-muted-foreground uppercase tracking-wider">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted/40 text-muted-foreground">
                     {s.source}
                   </span>
                   <span className="text-xs text-money text-muted-foreground">

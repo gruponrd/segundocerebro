@@ -9,7 +9,6 @@ import { DolphinEffect } from "@/components/DolphinEffect";
 import { DreamBoard } from "@/components/DreamBoard";
 import { GoalAllocation } from "@/components/GoalAllocation";
 import { AnnualIncomeDashboard } from "@/components/AnnualIncomeDashboard";
-import { CareerTransitionPlan } from "@/components/CareerTransitionPlan";
 import { goalMonthlyAmount, toCents } from "@/lib/goalAllocation";
 import {
   Dialog,
@@ -18,64 +17,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-/* ─── Wave Fill Card ─── */
-function WaveFillCard({
-  percent,
-  color,
-  children,
-  className = "",
-}: {
-  percent: number;
-  color: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const clampedPct = Math.min(Math.max(percent, 0), 100);
-  const fillHeight = clampedPct;
-
-  return (
-    <div className={`relative overflow-hidden ${className}`}>
-      {/* Wave fill background */}
-      <div
-        className="absolute inset-x-0 bottom-0 transition-all duration-1000 ease-out"
-        style={{ height: `${fillHeight}%` }}
-      >
-        {/* Gradient fill */}
-        <div
-          className="absolute inset-0 opacity-[0.12]"
-          style={{
-            background: `linear-gradient(to top, hsl(${color}), hsl(${color} / 0.3))`,
-          }}
-        />
-        {/* Animated wave on top */}
-        <div className="absolute inset-x-0 -top-3 h-6 overflow-hidden">
-          <svg
-            className="w-[200%] h-full animate-wave"
-            viewBox="0 0 1200 30"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M0,15 C150,0 350,30 600,15 C850,0 1050,30 1200,15 L1200,30 L0,30 Z"
-              fill={`hsl(${color} / 0.15)`}
-            />
-            <path
-              d="M0,18 C200,8 400,28 600,18 C800,8 1000,28 1200,18 L1200,30 L0,30 Z"
-              fill={`hsl(${color} / 0.1)`}
-            />
-          </svg>
-        </div>
-        {/* Subtle shimmer */}
-        <div
-          className="absolute inset-0 opacity-30"
-          style={{
-            background: `linear-gradient(180deg, hsl(${color} / 0.05) 0%, transparent 40%)`,
-          }}
-        />
-      </div>
-      {/* Content */}
-      <div className="relative z-10">{children}</div>
-    </div>
-  );
+/* ─── Goal card ─── */
+function WaveFillCard({ children, className = "" }: { percent: number; color: string; children: React.ReactNode; className?: string }) {
+  return <article className={className}>{children}</article>;
 }
 
 /* ─── Projection Calculator ─── */
@@ -89,7 +33,7 @@ function ProjectionBadge({
   color: string;
 }) {
   const projection = useMemo(() => {
-    if (remaining <= 0) return { text: "Meta atingida! 🎉", months: 0, date: "" };
+    if (remaining <= 0) return { text: "Objetivo atingido", months: 0, date: "" };
     if (monthlySavings <= 0) return { text: "Defina a parcela mensal desta meta", months: 0, date: "" };
 
     const monthsNeeded = Math.ceil(remaining / monthlySavings);
@@ -139,28 +83,11 @@ function ProjectionBadge({
 /* ─── Overall Progress Bar ─── */
 function OverallProgressBar({ percent, saved, total }: { percent: number; saved: number; total: number }) {
   return (
-    <div className="glass-card rounded-2xl p-6 mt-4">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">Progresso Geral</p>
-          <p className="text-3xl text-money text-foreground mt-1">{percent.toFixed(0)}%</p>
-        </div>
-        <div className="text-right">
-          <p className="text-sm text-money text-income">{money(saved)}</p>
-          <p className="text-xs text-muted-foreground">de {money(total)}</p>
-        </div>
-      </div>
-      <div className="relative h-3 rounded-full bg-secondary overflow-hidden">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-primary to-accent transition-all duration-1000 ease-out"
-          style={{ width: `${Math.min(percent, 100)}%` }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer-bar"
-          style={{ width: `${Math.min(percent, 100)}%` }}
-        />
-      </div>
-    </div>
+    <section className="sc-panel sc-goal-total" aria-label="Progresso de todos os objetivos">
+      <div><p className="sc-label">Guardado em todos os objetivos</p><p className="sc-figure">{percent.toFixed(0)}%</p></div>
+      <p className="sc-goal-total-values"><span className="text-money text-income">{money(saved)}</span> de <span className="text-money">{money(total)}</span></p>
+      <div className="sc-progress" role="progressbar" aria-label="Progresso geral" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(percent, 100))}><span style={{ width: `${Math.min(percent, 100)}%` }} /></div>
+    </section>
   );
 }
 
@@ -220,12 +147,11 @@ export default function GoalsPage() {
   const overBudget = goals.reduce((sum, g) => sum + toCents(goalMonthlyAmount(g)), 0) > toCents(savingsGoalMonth);
 
   return (
-    <div className="page-container min-h-screen bg-background">
-      {/* Header */}
-      <div className="mb-8 animate-float-in">
-        <PageHeader title="Objetivos" description="Seus sonhos, com valores guardados, prazo e projeção." icon={Target} actions={
-          <Button variant="outline" size="sm" className="rounded-xl gap-2" onClick={() => setAddingGoal(true)}>
-            <Plus className="w-4 h-4" /> Novo Objetivo
+    <div className="page-container">
+      <div className="mb-6">
+        <PageHeader title="Objetivos" description="Quanto já está guardado em cada objetivo e quando ele deve ser atingido." actions={
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => setAddingGoal(true)}>
+            <Plus className="w-4 h-4" aria-hidden /> Novo objetivo
           </Button>
         } />
 
@@ -233,7 +159,7 @@ export default function GoalsPage() {
       </div>
 
       {/* Goal Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-5 stagger-children">
+      <div className="sc-goal-grid">
         {goals.map((goal) => {
           const pct = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0;
           const remaining = Math.max(goal.targetAmount - goal.savedAmount, 0);
@@ -245,12 +171,12 @@ export default function GoalsPage() {
               key={goal.id}
               percent={pct}
               color={goal.color}
-              className="glass-card rounded-2xl group"
+              className="sc-panel sc-goal group"
             >
-              <div className="p-5">
+              <div>
                 {/* Top row: emoji + actions */}
                 <div className="flex items-start justify-between mb-3">
-                  <div className="text-4xl leading-none filter drop-shadow-sm">{goal.image}</div>
+                  <div className="sc-goal-mark" aria-hidden>{goal.image}</div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     <button
                       aria-label={`Editar objetivo ${goal.title}`}
@@ -280,7 +206,7 @@ export default function GoalsPage() {
                     </div>
                   </div>
                 ) : (
-                  <h3 className="text-lg font-bold text-foreground mb-1 tracking-tight">{goal.title}</h3>
+                  <h3 className="sc-goal-title">{goal.title}</h3>
                 )}
 
                 {/* Progress display */}
@@ -288,7 +214,7 @@ export default function GoalsPage() {
                   {/* Percentage + bar */}
                   <div className="flex items-end gap-2 mb-2">
                     <span
-                      className="text-3xl text-money transition-colors"
+                      className="sc-figure"
                       style={{ color: isComplete ? "hsl(var(--income))" : `hsl(${goal.color})` }}
                     >
                       {pct.toFixed(0)}%
@@ -343,7 +269,7 @@ export default function GoalsPage() {
                 >
                   {isComplete ? (
                     <>
-                      <Sparkles className="w-4 h-4" /> Conquistado!
+                      <Sparkles className="w-4 h-4" aria-hidden /> Atingido
                     </>
                   ) : (
                     <>
@@ -357,7 +283,6 @@ export default function GoalsPage() {
         })}
       </div>
 
-      <div className="my-6"><CareerTransitionPlan /></div>
       <div className="my-6"><AnnualIncomeDashboard /></div>
 
       <div className="mb-6"><GoalAllocation />{overBudget && <p role="alert" className="mt-3 text-sm text-destructive">A divisão salva ultrapassa a economia mensal atual. Ajuste o plano para atualizar as projeções.</p>}</div>
@@ -370,9 +295,9 @@ export default function GoalsPage() {
 
       {/* Deposit dialog */}
       <Dialog open={!!depositGoalId} onOpenChange={(open) => !open && setDepositGoalId(null)}>
-        <DialogContent className="glass-card border-border/30 sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Depositar no Objetivo</DialogTitle>
+            <DialogTitle className="text-foreground">Depositar no objetivo</DialogTitle>
           </DialogHeader>
           {depositGoal && (
             <div className="space-y-4 py-2">
@@ -395,7 +320,7 @@ export default function GoalsPage() {
                 autoFocus
               />
               <Button className="w-full rounded-xl gap-2" onClick={handleDeposit}>
-                <ArrowRight className="w-4 h-4" /> Confirmar Depósito
+                <ArrowRight className="w-4 h-4" aria-hidden /> Confirmar depósito
               </Button>
             </div>
           )}
@@ -404,9 +329,9 @@ export default function GoalsPage() {
 
       {/* Add goal dialog */}
       <Dialog open={addingGoal} onOpenChange={setAddingGoal}>
-        <DialogContent className="glass-card border-border/30 sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-foreground">Novo Objetivo</DialogTitle>
+            <DialogTitle className="text-foreground">Novo objetivo</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="flex gap-2">
@@ -421,7 +346,7 @@ export default function GoalsPage() {
             <Input type="number" value={newTarget} onChange={(e) => setNewTarget(e.target.value)} placeholder="Valor alvo (R$)" className="rounded-xl" min={0} />
             <p className="text-sm text-muted-foreground">Depois de criar, reserve uma parcela da sua economia mensal para calcular o prazo desta meta.</p>
             <Button className="w-full rounded-xl gap-2" onClick={handleAddGoal}>
-              <Plus className="w-4 h-4" /> Criar Objetivo
+              <Plus className="w-4 h-4" aria-hidden /> Criar objetivo
             </Button>
           </div>
         </DialogContent>

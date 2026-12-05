@@ -47,7 +47,7 @@ export function AnnualIncomeDashboard() {
     <section aria-labelledby="annual-income-title" className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary">Planejamento anual</p>
+          <p className="text-xs font-semibold text-primary">Planejamento anual</p>
           <h2 id="annual-income-title" className="mt-1 text-xl font-bold">Rendimentos do ano</h2>
           <p className="mt-1 text-sm text-muted-foreground">Somente entradas marcadas como recebidas no fluxo de caixa.</p>
         </div>

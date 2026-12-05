@@ -6,6 +6,7 @@ import { isPreviewMode } from "@/lib/previewMode";
 import { decideModuleSync, moduleDigest, SYNCED_MODULE_KEYS, type ModuleKey } from "@/lib/personalModuleSync";
 import type { Json } from "@/integrations/supabase/types";
 import { LifeGameConflictResolver } from "./LifeGameConflictResolver";
+import { WorkspaceLoading } from "./WorkspaceLoading";
 
 const labels: Record<ModuleKey, string> = { fin_wishes_v1: "Desejos", fin_dreamboard: "Dream Board", "neuro-recovery-v1": "LifeGame", "routine-store-v1": "Rotina", "payment-session-income-map-v1": "Datas de pagamentos" };
 
@@ -73,9 +74,13 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
       running = true;
       try {
         while (active && pending.size) {
-          const key = pending.values().next().value as ModuleKey;
-          pending.delete(key);
-          await reconcile(key);
+          // Primeira leitura: os módulos são independentes (linhas e chaves locais distintas), então
+          // são conferidos ao mesmo tempo. Depois da abertura, alterações seguem uma de cada vez.
+          const keys = initialized ? [pending.values().next().value as ModuleKey] : [...pending];
+          keys.forEach(key => pending.delete(key));
+          const results = await Promise.allSettled(keys.map(reconcile));
+          const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+          if (failure) throw failure.reason;
         }
         if (active) { setOffline(false); setConflicts([...conflictKeys]); }
       } catch { if (active) setOffline(true); }
@@ -99,6 +104,6 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
     return () => { active = false; window.clearTimeout(timeout); window.removeEventListener("personal-module-changed", changed); window.removeEventListener("storage", storage); window.removeEventListener("focus", focus); };
   }, [userId, retry]);
   if (!user || loading || isPreviewMode) return children;
-  if (ready !== user.id) return <main className="flex min-h-screen items-center justify-center bg-background p-6">Carregando seus módulos pessoais…</main>;
-  return <>{(offline || conflicts.length > 0) && <div role="status" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{offline ? "Módulos pessoais ainda não sincronizados. Os dados deste dispositivo continuam aqui. " : `Existem versões diferentes em ${conflicts.map(key => labels[key]).join(", ")}. Nenhuma foi substituída. Faça uma cópia em Ferramentas e revise antes de trocar de dispositivo. `}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>{!offline && conflicts.includes("neuro-recovery-v1") && <LifeGameConflictResolver userId={user.id} onResolved={() => setRetry(value => value + 1)} />}</div>}{children}</>;
+  if (ready !== user.id) return <WorkspaceLoading message="Carregando seus módulos pessoais…" />;
+  return <>{(offline || conflicts.length > 0) && <div role="status" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{offline ? "Módulos pessoais ainda não sincronizados. Os dados deste dispositivo continuam aqui. " : `Existem versões diferentes em ${conflicts.map(key => labels[key]).join(", ")}. Nenhuma foi substituída. Faça uma cópia em Mais e revise antes de trocar de dispositivo. `}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>{!offline && conflicts.includes("neuro-recovery-v1") && <LifeGameConflictResolver userId={user.id} onResolved={() => setRetry(value => value + 1)} />}</div>}{children}</>;
 }
