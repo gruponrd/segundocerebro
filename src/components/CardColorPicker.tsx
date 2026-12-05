@@ -66,6 +66,7 @@ export function CardColorPicker({ value, onChange, label = "Cor do cartão" }: C
             onBlur={() => applyHex(hex)}
             onKeyDown={(e) => { if (e.key === "Enter") applyHex(hex); }}
             placeholder="#1C7F8C"
+            aria-label="Código hex da cor"
             maxLength={7}
             className="h-9 w-28 text-xs text-money bg-secondary border-border uppercase"
           />

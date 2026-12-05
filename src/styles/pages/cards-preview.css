@@ -1,6 +1,6 @@
 /*
- * Página de Cartões. Estilo da referência: superfície escura, cartões em cores
- * suaves com texto escuro, filtros em pílula, gráfico de linha com o mês em destaque e lista
+ * Página de Cartões. Estilo da referência: superfície escura, cartões na cor escolhida para
+ * cada um (texto claro ou escuro conforme o contraste), filtros em pílula, gráfico de linha com o mês em destaque e lista
  * em painel de contraste invertido. O destaque (--cz-accent) acompanha o cartão filtrado.
  */
 .cz-page {
@@ -30,8 +30,8 @@
   font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 160ms ease;
 }
 .cz-actions > button svg, .cz-pill-link svg { width: 30px; height: 30px; padding: 7px; border-radius: 999px; background: var(--sc-inset); }
-.cz-actions > button { background: var(--cz-accent); color: var(--cz-ink-dark); font-weight: 600; }
-.cz-actions > button svg { background: rgba(11, 13, 10, 0.12); }
+.cz-actions > button { background: var(--cz-accent); color: var(--cz-accent-ink, var(--cz-ink-dark)); font-weight: 600; }
+.cz-actions > button svg { background: color-mix(in srgb, currentColor 12%, transparent); }
 .cz-actions > button:hover { filter: brightness(1.05); }
 .cz-pill-link:hover { background: var(--sc-inset); }
 
@@ -52,7 +52,7 @@
     radial-gradient(circle at 108% 118%, rgba(255, 255, 255, 0.16) 0 46%, transparent 46.4%),
     radial-gradient(circle at 108% 118%, rgba(255, 255, 255, 0.08) 0 64%, transparent 64.4%),
     var(--cz-tone);
-  color: var(--cz-ink-dark);
+  color: var(--cz-on, var(--cz-ink-dark));
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
 }
 .cz-card:hover { transform: translateY(-3px); }
@@ -61,9 +61,9 @@
   position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between;
   padding: 18px 20px 20px; border-radius: inherit; text-align: left; color: inherit;
 }
-.cz-card-body:focus-visible { outline: 2px solid var(--cz-ink-dark); outline-offset: -6px; }
+.cz-card-body:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
 .cz-card-top { display: flex; align-items: center; gap: 10px; min-height: 28px; padding-right: 84px; }
-.cz-chip { width: 34px; height: 16px; border-radius: 3px; background: var(--cz-ink-dark); }
+.cz-chip { width: 34px; height: 16px; border-radius: 3px; background: currentColor; }
 .cz-card-kind { font-size: 12px; font-weight: 500; opacity: 0.68; }
 .cz-card-name { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cz-card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
@@ -72,13 +72,13 @@
 .cz-card-foot .cz-money small { display: inline; opacity: 0.6; }
 .cz-card-right { text-align: right; }
 .cz-card-right strong { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
-.cz-card-meter { position: absolute; left: 20px; right: 20px; bottom: 10px; height: 3px; border-radius: 3px; background: rgba(11, 13, 10, 0.14); overflow: hidden; }
-.cz-card-meter i { display: block; height: 100%; border-radius: inherit; background: var(--cz-ink-dark); }
+.cz-card-meter { position: absolute; left: 20px; right: 20px; bottom: 10px; height: 3px; border-radius: 3px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.cz-card-meter i { display: block; height: 100%; border-radius: inherit; background: currentColor; }
 .cz-card-open {
   position: absolute; top: 14px; right: 14px; min-height: 30px; padding: 0 12px; border-radius: 999px;
-  background: rgba(11, 13, 10, 0.86); color: var(--cz-tone); font-size: 12px; font-weight: 600;
+  background: var(--cz-on, var(--cz-ink-dark)); color: var(--cz-tone); font-size: 12px; font-weight: 600;
 }
-.cz-card-open:hover { background: var(--cz-ink-dark); }
+.cz-card-open:hover { opacity: 0.9; }
 .cz-card-add { background: none; }
 .cz-card-add > button { height: 100%; aspect-ratio: auto !important; border-radius: var(--cz-radius); }
 
@@ -94,7 +94,7 @@
   color: var(--sc-ink-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: background-color 160ms ease, color 160ms ease;
 }
 .cz-filters button:hover { color: var(--sc-ink); }
-.cz-filters button[aria-pressed="true"] { background: var(--cz-accent); color: var(--cz-ink-dark); font-weight: 600; }
+.cz-filters button[aria-pressed="true"] { background: var(--cz-accent); color: var(--cz-accent-ink, var(--cz-ink-dark)); font-weight: 600; }
 .cz-month-total { display: block; font-size: clamp(32px, 4vw, 44px); font-weight: 600; line-height: 1.1; }
 
 .cz-chart { margin: 8px -6px 0; }
@@ -102,7 +102,7 @@
 .cz-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .cz-bubble {
   position: absolute; transform: translate(-50%, -2px); padding: 5px 11px; border-radius: 999px;
-  background: var(--cz-accent); color: var(--cz-ink-dark); font-family: var(--font-display);
+  background: var(--cz-accent); color: var(--cz-accent-ink, var(--cz-ink-dark)); font-family: var(--font-display);
   font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none;
   transition: left 260ms cubic-bezier(0.22, 1, 0.36, 1), top 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -115,8 +115,8 @@
 
 .cz-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .cz-tile { display: grid; gap: 4px; padding: 16px; border-radius: 20px; background: var(--sc-inset); }
-.cz-tile-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 999px; background: var(--cz-accent); color: var(--cz-ink-dark); }
-.cz-tile-icon.is-alt { background: #b9b5ff; }
+.cz-tile-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: 999px; background: var(--cz-accent); color: var(--cz-accent-ink, var(--cz-ink-dark)); }
+.cz-tile-icon.is-alt { background: #b9b5ff; color: var(--cz-ink-dark); }
 .cz-tile .cz-money { font-size: 21px; font-weight: 600; }
 .cz-tile > small { font-size: 12.5px; color: var(--sc-ink-2); }
 
@@ -142,7 +142,7 @@
 .cz-list li + li { border-top: 1px solid var(--cz-sheet-line); }
 .cz-list button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; text-align: left; color: inherit; border-radius: 12px; }
 .cz-list button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.cz-avatar { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 999px; color: var(--cz-ink-dark); font-family: var(--font-display); font-weight: 600; font-size: 16px; }
+.cz-avatar { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border-radius: 999px; font-family: var(--font-display); font-weight: 600; font-size: 16px; }
 .cz-item-text { flex: 1; min-width: 0; }
 .cz-item-text strong { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cz-item-text small, .cz-item-value small { display: block; font-size: 12px; opacity: 0.6; }

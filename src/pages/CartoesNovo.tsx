@@ -13,6 +13,7 @@ import { BankLogo } from "@/components/BankLogo";
 import { BankDetailSheet } from "@/components/BankDetailSheet";
 import type { Bank } from "@/data/financialData";
 import { cn } from "@/lib/utils";
+import { getCardColor } from "@/data/cardColors";
 import "@/styles/pages/cards-preview.css";
 
 /**
@@ -21,8 +22,29 @@ import "@/styles/pages/cards-preview.css";
  * gráfico de linha com o mês em destaque e lista em painel claro.
  */
 
-/* Cores suaves com texto escuro: legíveis e distintas entre si. A ordem segue a ordem dos cartões. */
-const CARD_TONES = ["#c6f16d", "#b9b5ff", "#ffc49b", "#9fd8ff", "#8ef0c6", "#ffb3d6"];
+/* Cada cartão usa a cor escolhida em Detalhes (paleta ou código hex). "Todos" usa o verde da referência. */
+const ALL_CARDS_ACCENT = "#c6f16d";
+const INK_DARK = "#0b0d0a";
+
+function rgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/** Luminância relativa (WCAG) de uma cor #RRGGBB. */
+function luminance(hex: string) {
+  const [r, g, b] = rgb(hex).map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+/** Texto sobre a cor: escuro ou branco, o que tiver mais contraste. */
+const inkOn = (hex: string) => (luminance(hex) + 0.05) / (luminance(INK_DARK) + 0.05) >= 1.05 / (luminance(hex) + 0.05) ? INK_DARK : "#ffffff";
+/** Destaque sobre o fundo escuro: cores muito escuras são clareadas mantendo o tom, para a linha e os filtros aparecerem. */
+function lift(hex: string) {
+  let [r, g, b] = rgb(hex);
+  for (let i = 0; i < 8 && luminance(`#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("")}`) < 0.18; i++) {
+    r += (255 - r) * 0.18; g += (255 - g) * 0.18; b += (255 - b) * 0.18;
+  }
+  return `#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+}
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTHS_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
@@ -60,7 +82,7 @@ const periodOf = (index: number): Period => ({ index, month: (index % 12) + 1, y
 export default function CartoesNovoPage() {
   const store = useFinanceStore();
   const banks = useMemo(() => store.banks.filter(bank => bank.status !== "cancelado"), [store.banks]);
-  const tone = (bank: Bank) => CARD_TONES[Math.max(0, store.banks.indexOf(bank)) % CARD_TONES.length];
+  const tone = (bank: Bank) => getCardColor(bank.color).hex;
 
   const reference = store.currentCashflow;
   const basePeriod = reference.year * 12 + monthNumber(reference.month) - 1;
@@ -68,7 +90,7 @@ export default function CartoesNovoPage() {
   const [picked, setPicked] = useState<number | null>(null);
   const active = filter === "todos" ? banks : banks.filter(bank => bank.id === filter);
   const activeBank = filter === "todos" ? null : active[0] ?? null;
-  const accent = activeBank ? tone(activeBank) : CARD_TONES[0];
+  const accent = activeBank ? lift(tone(activeBank)) : ALL_CARDS_ACCENT;
 
   /* Dois meses antes até cinco depois do mês de referência: as faturas pela regra de fechamento do dia 11. */
   const series = useMemo(() => Array.from({ length: 8 }, (_, i) => {
@@ -105,7 +127,7 @@ export default function CartoesNovoPage() {
     </div>;
   }
 
-  return <div className="cz-page" style={{ "--cz-accent": accent } as React.CSSProperties}>
+  return <div className="cz-page" style={{ "--cz-accent": accent, "--cz-accent-ink": inkOn(accent) } as React.CSSProperties}>
     <section className="cz-hero" aria-labelledby="cz-total">
       <div>
         <p id="cz-total" className="cz-eyebrow">{FINANCE_TERMS.cardAndLoanDebt.label}</p>
@@ -124,7 +146,7 @@ export default function CartoesNovoPage() {
         {banks.map(bank => {
           const pct = bank.limitTotal > 0 ? Math.min(100, (bank.limitUsed / bank.limitTotal) * 100) : 0;
           const bill = cardSpendingForMonth([bank], selected.month, selected.year);
-          return <div role="listitem" key={bank.id} className={cn("cz-card", filter === bank.id && "is-active")} style={{ "--cz-tone": tone(bank) } as React.CSSProperties}>
+          return <div role="listitem" key={bank.id} className={cn("cz-card", filter === bank.id && "is-active")} style={{ "--cz-tone": tone(bank), "--cz-on": inkOn(tone(bank)) } as React.CSSProperties}>
             <button type="button" className="cz-card-body" onClick={() => { setFilter(filter === bank.id ? "todos" : bank.id); }} aria-pressed={filter === bank.id} aria-label={`${bank.name}: fatura de ${monthLabel(selected)} ${money(bill)}. ${filter === bank.id ? "Mostrar todos os cartões" : "Ver só este cartão"}`}>
               <span className="cz-card-top">
                 {bank.logoDataUrl ? <BankLogo bank={bank} size="sm" decorative /> : <span className="cz-chip" aria-hidden />}
@@ -205,7 +227,7 @@ export default function CartoesNovoPage() {
         {installments.length === 0 ? <p className="cz-none">Nenhuma parcela neste mês{activeBank ? ` no ${activeBank.name}` : ""}.</p> : <ul className="cz-list">
           {installments.map(({ bank, item }) => <li key={`${bank.id}-${item.id}`}>
             <button type="button" onClick={() => store.setSelectedBank(bank)}>
-              <span className="cz-avatar" style={{ background: tone(bank) }} aria-hidden>{item.description.trim().slice(0, 1).toLocaleUpperCase("pt-BR") || "•"}</span>
+              <span className="cz-avatar" style={{ background: tone(bank), color: inkOn(tone(bank)) }} aria-hidden>{item.description.trim().slice(0, 1).toLocaleUpperCase("pt-BR") || "•"}</span>
               <span className="cz-item-text">
                 <strong>{item.description}</strong>
                 <small>{bank.name} · {item.totalInstallments > 1 ? `${item.currentInstallment}/${item.totalInstallments}` : "à vista"} · vence {dayMonth(item.dueDate)}</small>
