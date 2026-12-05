@@ -29,7 +29,6 @@ const SimuladorPage = lazy(() => import("./pages/Simulador"));
 const GoalsPage = lazy(() => import("./pages/Goals"));
 const RendaPage = lazy(() => import("./pages/Renda"));
 const DividaPage = lazy(() => import("./pages/Divida"));
-const CarteiraPage = lazy(() => import("./pages/Carteira"));
 const CartoesNovoPage = lazy(() => import("./pages/CartoesNovo"));
 const AnalysisPreview = lazy(() => import("./pages/analysis-preview/AnalysisPreview"));
 const LifeGamePage = lazy(() => import("./pages/LifeGame"));
@@ -40,12 +39,6 @@ const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
-
-/** Página de Cartões; ?versao=anterior abre a página antiga (gasto no débito, logo e categoria do cartão). */
-function CardsRoute() {
-  const { search } = useLocation();
-  return new URLSearchParams(search).get("versao") === "anterior" ? <CarteiraPage /> : <CartoesNovoPage />;
-}
 
 function HomeRoute() {
   return useProposal() === "b" ? <InicioBPage /> : <InicioPage />;
@@ -130,7 +123,7 @@ function AppRoutes() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/lancamentos" element={<AnalysisPreview />} />
             <Route path="/lancamentos/renda" element={<RendaPage />} />
-            <Route path="/cartoes" element={<CardsRoute />} />
+            <Route path="/cartoes" element={<CartoesNovoPage />} />
             <Route path="/cartoes/dividas" element={<DividaPage />} />
             <Route path="/planos" element={<GoalsPage />} />
             <Route path="/planos/desejos" element={<DesejosPage />} />

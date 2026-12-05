@@ -18,7 +18,7 @@ import { cardColorFor } from "@/data/cardColors";
 import "@/styles/pages/cards-preview.css";
 
 /**
- * Página de Cartões. A página anterior continua em /cartoes?versao=anterior.
+ * Página de Cartões.
  * Referência: app financeiro escuro com cartões em cores suaves, filtros em pílula,
  * gráfico de linha com o mês em destaque e lista em painel claro.
  */
@@ -270,8 +270,6 @@ export default function CartoesNovoPage() {
       </section>
       </div>
     </div>
-
-    <p className="cz-legacy"><Link to="/cartoes?versao=anterior">Abrir a página anterior de cartões</Link> (gasto no débito, logo e categoria do cartão)</p>
 
     <BankDetailSheet bank={store.selectedBank} open={!!store.selectedBank} onOpenChange={open => { if (!open) store.setSelectedBank(null); }} onUpdateInstallment={store.updateInstallment} onRemoveInstallment={store.removeInstallment} onAddInstallment={store.addInstallment} onUpdateBank={store.updateBank} onRemoveBank={store.removeBank} />
   </div>;
