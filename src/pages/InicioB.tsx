@@ -16,7 +16,6 @@ import { GettingStarted } from "@/components/GettingStarted";
 import { DashboardDisclosure } from "@/components/DashboardDisclosure";
 import { IncomeCoverage } from "@/components/IncomeCoverage";
 import { AnnualSubscriptionsCard } from "@/components/AnnualSubscriptionsCard";
-import { CashflowSankey } from "@/components/CashflowSankey";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -263,8 +262,8 @@ export default function InicioBPage() {
         </section>
       </div>
 
-      <DashboardDisclosure title="Relatórios" description="Cobertura da renda, assinaturas e o caminho de cada real">
-        <div className="sc-stack"><IncomeCoverage /><AnnualSubscriptionsCard /><CashflowSankey /></div>
+      <DashboardDisclosure title="Relatórios" description="Cobertura da renda e assinaturas anuais">
+        <div className="sc-stack"><IncomeCoverage /><AnnualSubscriptionsCard /></div>
       </DashboardDisclosure>
       <p className="sb-footnote">Valores do mês {monthNumber(month.month).toString().padStart(2, "0")}/{month.year}. Previsões não são saldo no banco.</p>
     </div>
