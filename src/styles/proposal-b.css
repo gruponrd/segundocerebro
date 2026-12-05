@@ -98,11 +98,11 @@
   /* Topo: resultado do mês, renda, saídas e saúde; depois dívida e dica; gráficos; listas. */
   grid-template-areas:
     "bal bal bal bal bal debt debt debt debt health health health"
-    "bars bars bars bars bars donut donut donut donut ins ins ins"
+    "donut donut donut donut donut donut donut ins ins ins ins ins"
     "cards cards cards cards goals goals goals goals fc fc fc fc";
 }
 .sb-hero { grid-area: hero; } .sb-inc { grid-area: inc; } .sb-out { grid-area: out; }
-.sb-bento > .sc-debt { grid-area: debt; } .sb-insight { grid-area: ins; } .sb-bars { grid-area: bars; } .sb-donut { grid-area: donut; }
+.sb-bento > .sc-debt { grid-area: debt; } .sb-insight { grid-area: ins; } .sb-donut { grid-area: donut; }
 .sb-due { grid-area: due; } .sb-cards { grid-area: cards; } .sb-health { grid-area: health; } .sb-goals { grid-area: goals; } .sb-forecast { grid-area: fc; }
 
 .sb-card { position: relative; min-width: 0; padding: 20px 22px; border-radius: var(--radius-panel); background: var(--sc-panel); border: 1px solid var(--sc-line); display: flex; flex-direction: column; }
@@ -147,20 +147,6 @@
 .sb-insight-link:hover { background: rgb(255 255 255 / 0.9); }
 .sb-insight > p + .sb-insight-link { margin-top: var(--space-3); }
 
-.sb-legend { display: flex; gap: var(--space-3); font-size: var(--text-xs); color: var(--sc-ink-2); }
-.sb-legend li { display: flex; align-items: center; gap: 6px; }
-.sb-legend i { width: 8px; height: 8px; border-radius: 2px; }
-.sb-legend i.is-income, .sb-bar-pair i.is-income { background: var(--sc-income); }
-.sb-legend i.is-outflow, .sb-bar-pair i.is-outflow { background: var(--sc-expense); }
-.sb-chart-caption { min-height: 20px; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--sc-ink-2); }
-.sb-chart-caption strong { color: var(--sc-ink); font-weight: 600; }
-.sb-bar-plot { display: flex; align-items: stretch; gap: var(--space-2); height: 200px; margin-top: var(--space-3); border-bottom: 1px solid var(--sc-line); }
-.sb-bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; border-radius: 12px; padding-top: 8px; opacity: 0.55; transition: opacity 160ms ease, background-color 160ms ease; }
-.sb-bar-group.is-current, .sb-bar-group.is-hover, .sb-bar-group:focus-visible { opacity: 1; }
-.sb-bar-group.is-hover { background: hsl(var(--foreground) / 0.04); }
-.sb-bar-pair { flex: 1; display: flex; align-items: flex-end; gap: 4px; width: 100%; justify-content: center; }
-.sb-bar-pair i { width: min(16px, 30%); min-height: 2px; border-radius: 6px 6px 2px 2px; }
-.sb-bar-label { padding: 8px 0; font-size: 11px; color: var(--sc-ink-2); text-transform: capitalize; }
 
 .sb-donut-body { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-5); align-items: center; margin-top: var(--space-3); flex: 1; }
 .sb-donut-chart { position: relative; width: 170px; height: 170px; }
@@ -226,7 +212,7 @@
 @media (max-width: 1100px) {
   .sb-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "bal bal" "debt health" "bars bars" "donut ins" "cards goals" "fc fc";
+    grid-template-areas: "bal bal" "debt health" "donut ins" "cards goals" "fc fc";
   }
   .sb-goal-list { grid-template-columns: minmax(0, 1fr); }
   .sb-goal-list li { grid-template-columns: 56px minmax(0, 1fr); align-items: center; }
@@ -252,7 +238,7 @@
   .sb-period select { min-height: 36px; padding: 0 8px; }
   .sb-bento {
     gap: 12px;
-    grid-template-areas: "bal bal" "health health" "debt debt" "ins ins" "bars bars" "donut donut" "cards cards" "goals goals" "fc fc";
+    grid-template-areas: "bal bal" "health health" "debt debt" "ins ins" "donut donut" "cards cards" "goals goals" "fc fc";
   }
   .sb-card { padding: 16px; border-radius: 20px; }
   .sb-hero { padding: 20px 18px; }
@@ -260,7 +246,6 @@
   .sb-kpi-value { font-size: 22px; }
   .sb-kpi-icon { top: 14px; right: 14px; width: 28px; height: 28px; }
   .sb-kpi .sb-card-head h2 { font-size: 12.5px; }
-  .sb-bar-plot { height: 160px; }
   .sb-donut-body { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .sb-donut-legend { width: 100%; }
   [data-proposal="b"] .sc-section-head h1 { display: none; }
@@ -288,8 +273,6 @@
 .sb-kpi .sb-card-head h2 { padding-right: 30px; }
 .sb-kpi .sb-delta span { display: none; }
 .sb-insight h2 { font-size: 16px; margin-top: var(--space-2); }
-.sb-bar-plot { height: 150px; }
-.sb-chart-caption { margin-top: 4px; }
 .sb-donut-body { grid-template-columns: 128px minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-2); }
 .sb-donut-chart { width: 128px; height: 128px; }
 .sb-donut-center strong { font-size: 13px; }

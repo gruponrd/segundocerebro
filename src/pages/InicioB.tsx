@@ -64,7 +64,6 @@ export default function InicioBPage() {
   const store = useFinanceStore();
   const { displayName } = useAuth();
   const health = useHealthScore();
-  const [hoverBar, setHoverBar] = useState<number | null>(null);
   const [hoverSlice, setHoverSlice] = useState<number | null>(null);
 
   const month = store.currentCashflow;
@@ -73,12 +72,6 @@ export default function InicioBPage() {
   const previous = store.selectedMonth > 0 ? store.cashflowMonths[store.selectedMonth - 1] : undefined;
   const prevSurplus = previous ? monthIncome(previous) - monthOutflow(previous, store.banks) : null;
   const selectMonth = (index: number) => store.setSelectedMonth(Math.max(0, Math.min(store.cashflowMonths.length - 1, index)));
-
-  /* Últimos seis meses até o selecionado: mesmas definições de renda e saídas do resto do app. */
-  const history = useMemo(() => store.cashflowMonths.slice(Math.max(0, store.selectedMonth - 5), store.selectedMonth + 1).map(item => {
-    const inc = monthIncome(item), out = monthOutflow(item, store.banks);
-    return { label: item.month.slice(0, 3), full: `${item.month} ${item.year}`, income: inc, outflow: out, net: Math.round((inc - out) * 100) / 100 };
-  }), [store.cashflowMonths, store.selectedMonth, store.banks]);
 
   const categories = useMemo(() => {
     const flow = monthlyFlow(month, store.banks);
@@ -106,7 +99,6 @@ export default function InicioBPage() {
   const projectionTotal = projectionEnd?.forecast ?? projectionEnd?.planned ?? 0;
 
   /* Geometria dos gráficos */
-  const barMax = Math.max(1, ...history.flatMap(h => [h.income, h.outflow]));
   const projMin = Math.min(0, ...projection.map(p => p.forecast ?? p.planned ?? 0)), projMax = Math.max(1, ...projection.map(p => p.forecast ?? p.planned ?? 0));
   const projPts = projection.map((p, i) => ({ x: projection.length === 1 ? 150 : i / (projection.length - 1) * 300, y: 92 - ((p.forecast ?? p.planned ?? 0) - projMin) / (projMax - projMin || 1) * 80 }));
   const circumference = 2 * Math.PI * 62;
@@ -172,23 +164,6 @@ export default function InicioBPage() {
           <h2 id="sb-insight-title">{negative ? `${month.month} fecha ${money(Math.abs(surplus))} no negativo` : `Sobram ${money(surplus)} em ${month.month.toLocaleLowerCase("pt-BR")}`}</h2>
           <p>{health.hasRecords ? (health.tips[0] ?? "Seu indicador está estável. Continue acompanhando.") : "Lance sua renda e suas contas para receber dicas."}</p>
           <Link to={negative ? "/lancamentos" : "/planos"} className="sb-insight-link">{negative ? "Revisar saídas do mês" : "Reforçar um objetivo"} <ArrowUpRight size={14} aria-hidden /></Link>
-        </section>
-
-        {/* Entradas e saídas por mês */}
-        <section className="sb-card sb-bars" aria-labelledby="sb-bars-title">
-          <CardHead title="Entradas e saídas" to="/lancamentos">
-            <ul className="sb-legend" aria-label="Legenda"><li><i className="is-income" />Renda</li><li><i className="is-outflow" />Saídas</li></ul>
-          </CardHead>
-          <p className="sb-chart-caption" aria-live="polite">{hoverBar !== null ? <><strong>{history[hoverBar].full}</strong> · renda {money(history[hoverBar].income)} · saídas {money(history[hoverBar].outflow)} · sobra {money(history[hoverBar].net)}</> : "Passe o mouse ou toque num mês para ver os valores."}</p>
-          <div className="sb-bar-plot" role="img" aria-label={`Renda e saídas por mês: ${history.map(h => `${h.full}, renda ${money(h.income)}, saídas ${money(h.outflow)}`).join("; ")}`}>
-            {history.map((h, i) => <button type="button" key={h.full} className={cn("sb-bar-group", i === history.length - 1 && "is-current", hoverBar === i && "is-hover")} onMouseEnter={() => setHoverBar(i)} onMouseLeave={() => setHoverBar(null)} onFocus={() => setHoverBar(i)} onBlur={() => setHoverBar(null)} aria-label={`${h.full}: renda ${money(h.income)}, saídas ${money(h.outflow)}`}>
-              <span className="sb-bar-pair">
-                <i className="is-income" style={{ height: `${h.income / barMax * 100}%` }} />
-                <i className="is-outflow" style={{ height: `${h.outflow / barMax * 100}%` }} />
-              </span>
-              <span className="sb-bar-label">{h.label}</span>
-            </button>)}
-          </div>
         </section>
 
         {/* Saídas por categoria */}

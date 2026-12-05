@@ -92,6 +92,16 @@ export function debtByProfile(banks: Bank[], creditors: Creditor[]): { own: numb
   return { own: fromCents(toCents(cards.own) + toCents(creditorDebt(creditors))), investment: cards.investment };
 }
 
+/** Dívida total separada por categoria: cartões de crédito, empréstimos/crédito e credores. A soma é sempre a Dívida total. */
+export function debtByCategory(banks: Bank[], creditors: Creditor[]): { cards: number; loans: number; creditors: number } {
+  const cents = banks.reduce((acc, bank) => {
+    const value = toCents(remainingBankDebt(bank));
+    if (bank.category === "emprestimo_credito") acc.loans += value; else acc.cards += value;
+    return acc;
+  }, { cards: 0, loans: 0 });
+  return { cards: fromCents(cents.cards), loans: fromCents(cents.loans), creditors: creditorDebt(creditors) };
+}
+
 export function creditorDebt(creditors: Creditor[]): number {
   return fromCents(creditors.reduce((sum, c) => sum + Math.max(0, toCents(c.totalDebt) - toCents(c.amountPaid)), 0));
 }
@@ -114,6 +124,8 @@ export const FINANCE_TERMS = {
   forecastSurplus: { label: "Sobra prevista", hint: "Renda do mês menos saídas do mês. É previsão, não saldo no banco." },
   totalDebt: { label: "Dívida total", hint: "Parcelas em aberto de cartões e empréstimos mais o saldo com credores." },
   cardAndLoanDebt: { label: "Em cartões e empréstimos", hint: "Parcelas ainda não pagas dos cartões e empréstimos ativos." },
+  cardDebt: { label: "Cartões de crédito", hint: "Parcelas ainda não pagas dos cartões de crédito ativos." },
+  loanDebt: { label: "Empréstimos e crédito", hint: "Parcelas ainda não pagas dos empréstimos e linhas de crédito ativos." },
   creditorDebt: { label: "Com credores", hint: "Valor combinado com cada credor menos o que já foi pago." },
   fixedIncome: { label: "Renda fixa cadastrada", hint: "Soma líquida das fontes de renda. Base para planejamento, não o que entra no mês." },
   averageIncome: { label: "Renda média", hint: "Média da renda dos meses com entradas lançadas." },

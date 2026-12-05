@@ -1,21 +1,20 @@
 import { money } from "@/lib/planningTools";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { DebtActionPlan } from "@/components/DebtActionPlan";
 import { DebtTrackingChart } from "@/components/DebtTrackingChart";
 import { PageHeader } from "@/components/PageHeader";
 import { CreditorWidget } from "@/components/CreditorWidget";
 import { useFinanceStore } from "@/stores/financeStore";
 import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  TrendingDown, TrendingUp, Percent, CalendarDays, AlertTriangle,
-  Clock, CheckCircle2, Calculator, Zap, Target, History, Bell, Flame, Snowflake, Timer, Briefcase, Wallet,
+  TrendingDown, AlertTriangle, Clock, CheckCircle2, Calculator, History, Bell,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { ExportXlsxButton } from "@/components/ExportXlsxButton";
-import { DebtProfileSplit } from "@/components/DebtProfileSplit";
-import { cardAndLoanDebt, cardSpendingForMonth, creditorDebt, FINANCE_TERMS, remainingBankDebt } from "@/lib/financeCalculations";
+import { DebtOverview } from "@/components/DebtOverview";
+import "@/styles/pages/debts.css";
+import { cardSpendingForMonth, FINANCE_TERMS, remainingBankDebt } from "@/lib/financeCalculations";
 import { incomeTotals } from "@/lib/incomeSources";
 import { Link } from "react-router-dom";
 
@@ -41,18 +40,6 @@ const STATUS_CONFIG = {
   soon: { color: "text-yellow-500", bg: "bg-yellow-500/10", border: "border-yellow-500/30", icon: Clock, label: "Vence em breve" },
   ok: { color: "text-chart-2", bg: "bg-chart-2/10", border: "border-chart-2/30", icon: CheckCircle2, label: "Em dia" },
 };
-
-/* ───── Stat Card ───── */
-
-function StatCard({ label, value, sub, tone }: { icon?: unknown; label: string; value: string; sub?: string; color?: string; tone?: "expense" | "income" }) {
-  return (
-    <div className="sc-panel">
-      <p className="sc-label">{label}</p>
-      <p className={`sc-figure mt-1 ${tone === "expense" ? "text-expense" : tone === "income" ? "text-income" : ""}`}>{value}</p>
-      {sub && <p className="sc-note mt-1">{sub}</p>}
-    </div>
-  );
-}
 
 /* ───── Donut Chart ───── */
 
@@ -448,58 +435,6 @@ function IdealIncomeCard({
 export default function DividaPage() {
   const store = useFinanceStore();
 
-  // Fixed initial debt baseline (user-defined). Current totalDebt is trusted;
-  // amortization is derived so that remaining === store.totalDebt.
-  // Real debt paid so far: paid installments + creditor amortization (used for pace metrics only)
-  const paidInstallmentsTotal = useMemo(
-    () => store.banks.reduce(
-      (s, b) => s + b.installments.filter(i => i.status === "pago").reduce((x, i) => x + i.installmentAmount, 0),
-      0,
-    ),
-    [store.banks],
-  );
-  const totalRemaining = store.totalDebt;
-  const totalAbatido = paidInstallmentsTotal + store.totalCreditorsPaid;
-  const initialTotalDebt = totalRemaining + totalAbatido;
-  const pctQuitado = initialTotalDebt > 0 ? Math.round((totalAbatido / initialTotalDebt) * 100) : 0;
-
-  // Average monthly abatement based on months with actual paid installments
-  const monthsWithPayments = useMemo(() => {
-    const set = new Set<string>();
-    store.banks.forEach(b => b.installments.forEach(i => {
-      if (i.status === "pago") set.add(i.dueDate.slice(0, 7));
-    }));
-    return set.size;
-  }, [store.banks]);
-  const avgMonthly = monthsWithPayments > 0 ? paidInstallmentsTotal / monthsWithPayments : 0;
-  const monthsToPayOff = avgMonthly > 0 ? Math.ceil(totalRemaining / avgMonthly) : 0;
-
-  // Extra rich metrics
-  const totalInstallmentsCount = store.banks.reduce((s, b) => s + b.installments.length, 0);
-  const paidInstallmentsCount = store.banks.reduce(
-    (s, b) => s + b.installments.filter(i => i.status === "pago").length,
-    0,
-  );
-  const overdueCount = store.banks.reduce(
-    (s, b) => s + b.installments.filter(i => i.status === "atrasado").length,
-    0,
-  );
-  const avgInterest = useMemo(() => {
-    const rates = store.creditors.filter(c => (c.interestRate ?? 0) > 0).map(c => c.interestRate!);
-    return rates.length > 0 ? rates.reduce((s, r) => s + r, 0) / rates.length : 0;
-  }, [store.creditors]);
-  const nextInstallment = useMemo(() => {
-    const now = Date.now();
-    return store.allInstallments
-      .filter((i) => new Date(i.dueDate + "T00:00:00").getTime() >= now)
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
-  }, [store.allInstallments]);
-  const highestDebt = useMemo(() => {
-    const sorted = [...store.banks].filter(b => b.status !== "cancelado").sort((a, b) => b.limitUsed - a.limitUsed);
-    return sorted[0];
-  }, [store.banks]);
-
-  // Donut data: combine banks + creditors
   const donutData = useMemo(() => {
     const bankItems = store.banks.map(b => {
       const totalOwed = remainingBankDebt(b);
@@ -514,121 +449,59 @@ export default function DividaPage() {
     return [...bankItems, ...creditorItems].filter(d => d.value > 0);
   }, [store.banks, store.creditors]);
 
-  // Sort creditors by urgency (highest interest first)
+  // Credores por urgência: maior taxa de juros primeiro
   const sortedCreditors = useMemo(() => {
     return [...store.creditors].sort((a, b) => (b.interestRate ?? 0) - (a.interestRate ?? 0));
   }, [store.creditors]);
 
   return (
-    <div className="page-container space-y-6">
-      <PageHeader title="Dívidas" description="O que está em aberto, o plano de quitação e o histórico de pagamentos." actions={<ExportXlsxButton />} />
+    <div className="page-container dv-page">
+      <PageHeader title="Dívidas" description="O total em aberto, o plano de quitação e o histórico de pagamentos." actions={<ExportXlsxButton />} />
 
+      {/* 1. Total em aberto e o que compõe cada categoria */}
+      <DebtOverview />
+
+      {/* 2. Plano de quitação */}
       <DebtActionPlan />
 
-      {/* 4 Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label={FINANCE_TERMS.totalDebt.label}
-          value={money(store.totalDebt)}
-          sub={`${money(cardAndLoanDebt(store.banks))} em cartões e empréstimos, ${money(creditorDebt(store.creditors))} com credores`}
-          tone="expense"
-        />
-        <StatCard
-          label="Pagamentos registrados"
-          value={money(totalAbatido)}
-          sub={`${paidInstallmentsCount} de ${totalInstallmentsCount} parcelas pagas`}
-          tone="income"
-        />
-        <StatCard
-          label="Já quitado"
-          value={`${pctQuitado}%`}
-          sub={`De ${money(initialTotalDebt)} registrados`}
-        />
-        <StatCard
-          label="No ritmo atual"
-          value={monthsToPayOff > 0 ? `${monthsToPayOff} meses` : "—"}
-          sub={avgMonthly > 0 ? `Média de ${money(Math.round(avgMonthly))} pagos por mês` : "Sem histórico de pagamentos ainda"}
-        />
-      </div>
-
-      <DebtProfileSplit banks={store.banks} creditors={store.creditors} />
-
-      {/* Ideal income suggestion */}
-      <IdealIncomeCard
-        banks={store.banks}
-        cashflowMonths={store.cashflowMonths}
-        totalRemaining={totalRemaining}
-        currentIncome={incomeTotals(store.incomeSources).net}
-      />
-
-      {/* Extra info cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          icon={AlertTriangle}
-          label="Parcelas atrasadas"
-          value={`${overdueCount}`}
-          sub={overdueCount > 0 ? "Atenção urgente" : "Tudo em dia"}
-          color={overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-chart-2/10 text-chart-2"}
-        />
-        <StatCard
-          icon={Percent}
-          label="Juros médios dos credores"
-          value={avgInterest > 0 ? `${avgInterest.toFixed(2)}% a.m.` : "—"}
-          sub={`${store.creditors.length} credores`}
-          color="bg-yellow-500/10 text-yellow-500"
-        />
-        <StatCard
-          icon={Clock}
-          label="Próximo vencimento"
-          value={nextInstallment ? money(nextInstallment.installmentAmount) : "—"}
-          sub={nextInstallment ? `${nextInstallment.bankName} · ${new Date(`${nextInstallment.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}` : "sem parcelas"}
-          color="bg-primary/10 text-primary"
-        />
-        <StatCard
-          icon={Flame}
-          label="Maior dívida"
-          value={highestDebt ? money(highestDebt.limitUsed) : "—"}
-          sub={highestDebt?.name ?? ""}
-          color="bg-destructive/10 text-destructive"
-        />
-      </div>
-
-      {/* Due Date Alerts */}
-      <DueDateAlerts creditors={store.creditors} />
-
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5">
-        <DebtTrackingChart />
-        <DebtDonutChart data={donutData} />
-      </div>
-
-      {/* Debt cards per creditor - sorted by urgency */}
-      <section>
-        <div className="mb-4">
-          <h2 className="text-lg font-semibold">Credores por urgência</h2>
-          <p className="text-sm text-muted-foreground">Maior taxa de juros primeiro</p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sortedCreditors.map(c => (
-            <DebtCard key={c.id} creditor={c} />
-          ))}
+      {/* 3. Acompanhamento */}
+      <section className="dv-section" aria-labelledby="dv-tracking-title">
+        <div className="dv-section-head"><h2 id="dv-tracking-title">Acompanhamento</h2><p>Como a dívida evolui e quanto de cada uma já foi pago.</p></div>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5">
+          <DebtTrackingChart />
+          <DebtDonutChart data={donutData} />
         </div>
       </section>
 
-      {/* History */}
+      {/* 4. Credores: alertas, prioridade e cadastro */}
+      <section className="dv-section" aria-labelledby="dv-creditors-title">
+        <div className="dv-section-head"><h2 id="dv-creditors-title">Credores</h2><p>Maior taxa de juros primeiro. Cadastre e atualize os valores pagos aqui.</p></div>
+        <DueDateAlerts creditors={store.creditors} />
+        {sortedCreditors.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {sortedCreditors.map(c => <DebtCard key={c.id} creditor={c} />)}
+        </div>}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <CreditorWidget
+            creditors={store.creditors}
+            totalDebt={store.totalCreditorsDebt}
+            totalPaid={store.totalCreditorsPaid}
+            onAdd={store.addCreditor}
+            onRemove={store.removeCreditor}
+            onUpdate={store.updateCreditor}
+          />
+        </div>
+      </section>
+
+      {/* 5. Histórico */}
       <PaymentHistory cashflowMonths={store.cashflowMonths} />
 
-      {/* Creditors CRUD */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <CreditorWidget
-          creditors={store.creditors}
-          totalDebt={store.totalCreditorsDebt}
-          totalPaid={store.totalCreditorsPaid}
-          onAdd={store.addCreditor}
-          onRemove={store.removeCreditor}
-          onUpdate={store.updateCreditor}
-        />
-      </div>
+      {/* 6. Planejamento de renda */}
+      <IdealIncomeCard
+        banks={store.banks}
+        cashflowMonths={store.cashflowMonths}
+        totalRemaining={store.totalDebt}
+        currentIncome={incomeTotals(store.incomeSources).net}
+      />
     </div>
   );
 }
