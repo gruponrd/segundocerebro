@@ -10,10 +10,11 @@ import { calendarDate } from "@/lib/calendarDate";
 import { CardPurchaseButton } from "@/components/CardPurchaseForm";
 import { AddBankCard } from "@/components/AddBankCard";
 import { BankLogo } from "@/components/BankLogo";
+import { CardChip, Contactless } from "@/components/CardChip";
 import { BankDetailSheet } from "@/components/BankDetailSheet";
 import type { Bank } from "@/data/financialData";
 import { cn } from "@/lib/utils";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import "@/styles/pages/cards-preview.css";
 
 /**
@@ -85,7 +86,7 @@ const periodOf = (index: number): Period => ({ index, month: (index % 12) + 1, y
 export default function CartoesNovoPage() {
   const store = useFinanceStore();
   const banks = useMemo(() => store.banks.filter(bank => bank.status !== "cancelado"), [store.banks]);
-  const tone = (bank: Bank) => getCardColor(bank.color).hex;
+  const tone = (bank: Bank) => cardColorFor(bank).hex;
 
   const reference = store.currentCashflow;
   const basePeriod = reference.year * 12 + monthNumber(reference.month) - 1;
@@ -171,11 +172,14 @@ export default function CartoesNovoPage() {
           return <div role="listitem" key={bank.id} className={cn("cz-card", filter === bank.id && "is-active")} style={{ "--cz-tone": tone(bank), "--cz-on": inkOn(tone(bank)) } as React.CSSProperties}>
             <button type="button" className="cz-card-body" onClick={() => { setFilter(filter === bank.id ? "todos" : bank.id); }} aria-pressed={filter === bank.id} aria-label={`${bank.name}: fatura de ${monthLabel(selected)} ${money(bill)}. ${filter === bank.id ? "Mostrar todos os cartões" : "Ver só este cartão"}`}>
               <span className="cz-card-top">
-                {bank.logoDataUrl ? <BankLogo bank={bank} size="sm" decorative /> : <span className="cz-chip" aria-hidden />}
-                <span className="cz-card-kind">{bankCategoryLabel(bank.category)}</span>
+                {bank.logoDataUrl && <BankLogo bank={bank} size="sm" decorative className="cz-card-logo" />}
+                <span className="cz-card-id"><span className="cz-card-name">{bank.name}</span><span className="cz-card-kind">{bankCategoryLabel(bank.category)}</span></span>
+              </span>
+              <span className="cz-card-mid">
+                <CardChip className="cz-chip" />
+                <Contactless className="cz-contactless" />
                 {isInvestmentBank(bank) && <span className="cz-card-tag">Investimento</span>}
               </span>
-              <span className="cz-card-name">{bank.name}</span>
               <span className="cz-card-foot">
                 <span><small>Fatura de {MONTHS_SHORT[selected.month - 1]}</small><Money value={bill} /></span>
                 <span className="cz-card-right"><small>Limite usado</small><strong>{pct.toFixed(0)}%</strong></span>

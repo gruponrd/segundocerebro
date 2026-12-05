@@ -12,7 +12,7 @@ import { type Bank, type Installment, type BankId } from "@/data/financialData";
 import { CardColorPicker } from "@/components/CardColorPicker";
 import { CardLogoField } from "@/components/CardLogoField";
 import { BankLogo } from "@/components/BankLogo";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor, issuerColorId } from "@/data/cardColors";
 import { cardSpendingForMonth, remainingInstallments } from "@/lib/financeCalculations";
 
 interface BankDetailSheetProps {
@@ -172,7 +172,7 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
   const isOverLimit = bank.limitUsed > bank.limitTotal;
   const freeAmount = bank.limitTotal - bank.limitUsed;
   const usagePercent = Math.min((bank.limitUsed / bank.limitTotal) * 100, 100);
-  const cardColor = getCardColor(bank.color);
+  const cardColor = cardColorFor(bank);
 
   const handleDuplicate = (inst: Installment) => {
     onAddInstallment(bank.id, {
@@ -310,6 +310,7 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
             <p className="mt-2 mb-3 text-xs text-muted-foreground">{bankCategoryLabel(bank.category)}</p>
             <div className="mb-3"><BankProfileField value={bank.profile} onChange={profile => onUpdateBank(bank.id, { profile })} /></div>
             <CardColorPicker value={bank.color} onChange={handleColorChange} />
+            {bank.color === "bank-other" && issuerColorId(bank.name) && <p className="mt-2 text-xs text-muted-foreground">Com "Outro" escolhido, o cartão usa a cor do banco reconhecido pelo nome. Escolha outra cor para trocar.</p>}
             <div className="mt-3">
               <CardLogoField
                 bankName={bank.name}

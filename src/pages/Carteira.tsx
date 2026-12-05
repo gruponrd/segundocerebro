@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EXPENSE_CATEGORIES, suggestCategory, getCategory } from "@/data/categories";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import { AddBankCard } from "@/components/AddBankCard";
 import { BankLogo } from "@/components/BankLogo";
 import { CardLogoField } from "@/components/CardLogoField";
@@ -172,7 +172,7 @@ function WalletCard({
   const usagePercent = bank.limitTotal > 0 ? Math.min((bank.limitUsed / bank.limitTotal) * 100, 100) : 0;
   const isOverLimit = bank.limitUsed > bank.limitTotal;
   const freeAmount = bank.limitTotal - bank.limitUsed;
-  const cardColor = getCardColor(bank.color);
+  const cardColor = cardColorFor(bank);
   const gradient = cardColor.style?.backgroundImage ?? bankGradients[bank.color] ?? bankGradients["bank-other"];
   const textColor = cardColor.text;
   const cardNumber = `•••• •••• •••• ${String(

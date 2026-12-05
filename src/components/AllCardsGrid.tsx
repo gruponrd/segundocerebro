@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { AlertTriangle, CalendarClock, CreditCard, Wifi } from "lucide-react";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import { cardSpendingForMonth } from "@/lib/financeCalculations";
 import { cn } from "@/lib/utils";
 import { BankLogo } from "@/components/BankLogo";
@@ -18,7 +18,7 @@ const instStatusStyles: Record<string, string> = {
 };
 
 function CardColumn({ bank, onOpen }: { bank: Bank; onOpen?: () => void }) {
-  const color = getCardColor(bank.color);
+  const color = cardColorFor(bank);
   const usagePercent = bank.limitTotal > 0 ? Math.min((bank.limitUsed / bank.limitTotal) * 100, 100) : 0;
   const isOverLimit = bank.limitUsed > bank.limitTotal;
   const freeAmount = bank.limitTotal - bank.limitUsed;

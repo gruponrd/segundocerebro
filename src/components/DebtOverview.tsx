@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, Gauge } from "lucide-react";
 import type { Bank, Creditor } from "@/data/financialData";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import { money } from "@/lib/planningTools";
 import { FINANCE_TERMS, debtByCategory, debtByProfile, remainingBankDebt } from "@/lib/financeCalculations";
 import { isInvestmentBank } from "@/lib/bankCategory";
@@ -24,7 +24,7 @@ function bankItem(bank: Bank): Item {
   const overdue = open.filter(i => i.status === "atrasado").length;
   const next = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   return {
-    id: bank.id, name: bank.name, value: remainingBankDebt(bank), color: getCardColor(bank.color).hex,
+    id: bank.id, name: bank.name, value: remainingBankDebt(bank), color: cardColorFor(bank).hex,
     detail: `${plural(open.length, "parcela", "parcelas")}${next ? ` · próx. ${shortDate(next.dueDate)}` : ""}`,
     tag: isInvestmentBank(bank) ? "Investimento" : undefined,
     alert: overdue ? plural(overdue, "atrasada", "atrasadas") : undefined,

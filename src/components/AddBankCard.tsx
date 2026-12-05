@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { CardColorPicker } from "@/components/CardColorPicker";
 import { CardLogoField } from "@/components/CardLogoField";
-import { CARD_COLORS, getCardColor } from "@/data/cardColors";
+import { CARD_COLORS, getCardColor, issuerColorId } from "@/data/cardColors";
 
 interface AddBankCardProps {
   onAdd: (name: string, limitTotal: number, color: string, glowClass: string, logoDataUrl?: string, category?: BankCategory, profile?: BankProfile) => void;
@@ -28,6 +28,7 @@ export function AddBankCard({ onAdd }: AddBankCardProps) {
   const [name, setName] = useState("");
   const [limit, setLimit] = useState("");
   const [colorId, setColorId] = useState(CARD_COLORS[0].id);
+  const [colorTouched, setColorTouched] = useState(false);
   const [logoDataUrl, setLogoDataUrl] = useState<string | undefined>();
 
   const handleAdd = () => {
@@ -38,6 +39,7 @@ export function AddBankCard({ onAdd }: AddBankCardProps) {
     setName("");
     setLimit("");
     setColorId(CARD_COLORS[0].id);
+    setColorTouched(false);
     setLogoDataUrl(undefined);
     setCategory("cartao");
     setProfile("propria");
@@ -62,13 +64,13 @@ export function AddBankCard({ onAdd }: AddBankCardProps) {
         <div className="space-y-4 pt-2">
           <BankCategoryField value={category} onChange={setCategory} />
           <BankProfileField value={profile} onChange={setProfile} />
-          <CardColorPicker value={colorId} onChange={(id) => setColorId(id)} label="Cor / bandeira do cartão" />
+          <CardColorPicker value={colorId} onChange={(id) => { setColorId(id); setColorTouched(true); }} label="Cor / bandeira do cartão" />
           <CardLogoField bankName={name.trim() || "novo cartão"} value={logoDataUrl} onChange={setLogoDataUrl} />
           <div>
             <label htmlFor={`${inputId}-name`} className="text-xs text-muted-foreground mb-1 block">Nome do cartão</label>
             <Input
               id={`${inputId}-name`} value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => { setName(e.target.value); const issuer = colorTouched ? null : issuerColorId(e.target.value); if (issuer) setColorId(issuer); }}
               placeholder="Ex: Nubank Platinum"
               className="bg-secondary border-border"
             />

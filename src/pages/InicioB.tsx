@@ -11,7 +11,7 @@ import { cashflowMonthSummary } from "@/lib/cashflowMonthSummary";
 import { useHealthScore } from "@/overview-proposal/healthScore";
 import { ProposalHealthScore } from "@/overview-proposal/ProposalHealthScore";
 import { OverviewDebtCard } from "@/overview-proposal/OverviewDebtCard";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import { GettingStarted } from "@/components/GettingStarted";
 import { DashboardDisclosure } from "@/components/DashboardDisclosure";
 import { IncomeCoverage } from "@/components/IncomeCoverage";
@@ -193,7 +193,7 @@ export default function InicioBPage() {
             {activeBanks.slice(0, 4).map(bank => {
               const used = bank.limitTotal > 0 ? Math.min(100, bank.limitUsed / bank.limitTotal * 100) : 0;
               return <li key={bank.id} className="sb-card-row">
-                <span className="sb-card-chip" style={{ background: getCardColor(bank.color).hex }} aria-hidden />
+                <span className="sb-card-chip" style={{ background: cardColorFor(bank).hex }} aria-hidden />
                 <span className="sb-list-name"><strong>{bank.name}</strong>
                   <span className="sb-meter" role="meter" aria-label={`Limite usado de ${bank.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}><span style={{ width: `${used}%` }} className={used > 90 ? "is-high" : undefined} /></span>
                   <small>{money(bank.limitUsed)} de {money(bank.limitTotal)}</small>

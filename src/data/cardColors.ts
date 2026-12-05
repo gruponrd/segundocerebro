@@ -68,3 +68,39 @@ export function customCardColor(hexInput: string): CardColorOption {
 
 export const getCardColor = (id: string): CardColorOption =>
   CARD_COLORS.find((c) => c.id === id) || (isHexColor(id) ? customCardColor(id) : CARD_COLORS[0]);
+
+/* Cores principais de bancos e emissores conhecidos. Valem quando o cartão está com a cor "Outro":
+ * qualquer cor escolhida pelo usuário (preset ou hex) continua valendo. */
+const KNOWN_ISSUERS: { match: RegExp; color: string }[] = [
+  { match: /\bnu ?bank\b|^nu\b/, color: "bank-nubank" },
+  { match: /\binter\b/, color: "bank-inter" },
+  { match: /\bc6\b/, color: "bank-c6" },
+  { match: /\bitau\b|\bpersonnalite\b/, color: "bank-itau" },
+  { match: /\bbanco do brasil\b|^bb\b|\bourocard\b/, color: "bank-bb" },
+  { match: /\bsantander\b/, color: "#EC0000" },
+  { match: /\bbradesco\b/, color: "#CC092F" },
+  { match: /\bcaixa\b/, color: "#005CA9" },
+  { match: /\bmercado ?(pago|livre)\b/, color: "#009EE3" },
+  { match: /\bpicpay\b/, color: "#21C25E" },
+  { match: /\bxp\b/, color: "#1A1A1A" },
+  { match: /\bbtg\b/, color: "#0B2A4A" },
+  { match: /\bsicredi\b/, color: "#3FA110" },
+  { match: /\bsicoob\b/, color: "#003641" },
+  { match: /\bmagalu\b|\bmagazine luiza\b/, color: "#0086FF" },
+  { match: /\bamericanas\b/, color: "#E60014" },
+];
+
+const plainName = (name: string) => name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/** Cor do banco reconhecido pelo nome do cartão, ou null. */
+export function issuerColorId(name: string): string | null {
+  const plain = plainName(name);
+  return KNOWN_ISSUERS.find(item => item.match.test(plain))?.color ?? null;
+}
+
+/** Cor exibida do cartão: a escolhida, ou a do banco reconhecido quando a escolha é "Outro". */
+export function cardColorId(bank: { color: string; name: string }): string {
+  return bank.color === "bank-other" ? issuerColorId(bank.name) ?? bank.color : bank.color;
+}
+
+export const cardColorFor = (bank: { color: string; name: string }): CardColorOption => getCardColor(cardColorId(bank));

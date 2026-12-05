@@ -4,7 +4,7 @@ import { type Bank, type BankId } from "@/data/financialData";
 import { AlertTriangle, Pencil, Check, X, Wifi } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { getCardColor } from "@/data/cardColors";
+import { cardColorFor } from "@/data/cardColors";
 import { BankLogo } from "@/components/BankLogo";
 
 interface BankCardProps {
@@ -40,7 +40,7 @@ export function BankCard({ bank, index, onClick, onUpdateBank }: BankCardProps) 
   const isOverLimit = bank.limitUsed > bank.limitTotal;
   const freeAmount = bank.limitTotal - bank.limitUsed;
 
-  const cardColor = getCardColor(bank.color);
+  const cardColor = cardColorFor(bank);
   const gradient = cardColor.gradient;
   const textColor = cardColor.text;
   const progressColor = cardColor.progress;
