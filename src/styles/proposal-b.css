@@ -80,7 +80,9 @@
 [data-proposal="b"] button.rounded-md, [data-proposal="b"] .rounded-md:where(button) { border-radius: 999px; }
 
 /* ───────── Início B ───────── */
-.sb-home { width: 100%; max-width: var(--content-width); margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-7); display: grid; gap: var(--space-4); }
+.sb-home { width: 100%; max-width: var(--content-width); margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* A grade nunca cresce além da tela: conteúdo largo (como o gráfico de fluxo em Relatórios) rola dentro do próprio card. */
+.sb-home > * { min-width: 0; }
 .sb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-2); }
 .sb-head p { color: var(--sc-ink-2); font-size: var(--text-sm); }
 .sb-head h1 { font-size: 44px; font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; margin-top: 4px; }

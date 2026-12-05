@@ -82,7 +82,7 @@
 .analysis-layout > .analysis-chart-panel { grid-area: chart; }
 .analysis-cashflow-trend > h2 { font-size: 17px; font-weight: 650; }
 .analysis-cashflow-trend .cl-surplus-spark { width: 100%; max-width: none; margin-block: 16px; }
-.analysis-cashflow-trend .cl-surplus-spark > svg { height: clamp(96px, 25cqw, 176px); }
+.analysis-cashflow-trend .cl-surplus-spark > svg { width: 100%; height: clamp(96px, 25cqw, 176px); }
 .analysis-cashflow-trend :is(.cl-spark-caption, .cl-spark-caption strong, .cl-spark-months button) { color: var(--analysis-secondary); }
 .analysis-cashflow-trend .cl-spark-income { color: hsl(var(--income)); }
 .analysis-cashflow-trend .cl-spark-cost { color: hsl(var(--expense)); }
