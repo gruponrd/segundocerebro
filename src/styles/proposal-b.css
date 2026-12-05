@@ -50,6 +50,8 @@
 .sc-proposal-toggle { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: 999px; background: var(--sc-inset); border: 1px solid var(--sc-line); }
 .sc-proposal-toggle button { min-width: 30px; min-height: 28px; border-radius: 999px; font-size: var(--text-xs); font-weight: 600; color: var(--sc-ink-2); }
 .sc-proposal-toggle button[aria-pressed="true"] { background: var(--sc-ink); color: var(--sc-bg); }
+/* Só existe na prévia local; no celular ele empurraria o topo para fora da tela. */
+@media (max-width: 640px) { .sc-proposal-toggle { display: none; } }
 
 [data-proposal="b"] .sc-main { margin-left: 0; }
 [data-proposal="b"] .sc-topbar { min-height: 76px; padding: 0 var(--space-6); gap: var(--space-4); background: hsl(var(--background) / 0.82); border-bottom: 0; }
