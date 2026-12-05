@@ -85,9 +85,8 @@
 .sb-home { width: 100%; max-width: var(--content-width); margin-inline: auto; padding: var(--space-3) var(--space-6) var(--space-7); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 /* A grade nunca cresce além da tela: conteúdo largo (como o gráfico de fluxo em Relatórios) rola dentro do próprio card. */
 .sb-home > * { min-width: 0; }
-.sb-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-2); }
-.sb-head p { color: var(--sc-ink-2); font-size: var(--text-sm); }
-.sb-head h1 { font-size: 44px; font-weight: 600; line-height: 1.05; letter-spacing: -0.04em; margin-top: 4px; }
+.sb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
+.sb-head h1 { min-width: 0; font-size: 30px; font-weight: 600; line-height: 1.1; letter-spacing: -0.035em; }
 .sb-period { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--sc-panel); border: 1px solid var(--sc-line); }
 .sb-period button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: var(--sc-ink-2); }
 .sb-period button:hover:not(:disabled) { background: var(--sc-inset); color: var(--sc-ink); }
@@ -245,9 +244,12 @@
   .sb-home { padding: var(--space-2) var(--space-4) var(--space-6); }
 }
 @media (max-width: 640px) {
-  .sb-head h1 { font-size: 34px; }
-  .sb-head { margin-bottom: 0; }
-  .sb-period { width: 100%; justify-content: space-between; }
+  /* Celular: saudação e mês na mesma linha; as setas saem e o mês fica no seletor. */
+  .sb-head { flex-wrap: nowrap; gap: var(--space-3); }
+  .sb-head h1 { font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-period { flex-shrink: 0; padding: 2px; }
+  .sb-period button { display: none; }
+  .sb-period select { min-height: 36px; padding: 0 8px; }
   .sb-bento {
     gap: 12px;
     grid-template-areas: "bal bal" "health health" "debt debt" "ins ins" "bars bars" "donut donut" "cards cards" "goals goals" "fc fc";
@@ -275,7 +277,6 @@
 
 /* ───────── Cards menores (v2) ───────── */
 .sb-home { gap: var(--space-3); }
-.sb-head h1 { font-size: 36px; }
 .sb-card { padding: 16px 18px; border-radius: 20px; }
 .sb-card-head { min-height: 28px; }
 .sb-card-head h2 { font-size: 13px; }

@@ -35,6 +35,12 @@ function Money({ value, signed = false, className }: { value: number; signed?: b
   </span>;
 }
 
+/** Saudação pelo horário do aparelho: bom dia até 12h, boa tarde até 18h, boa noite no resto. */
+function greeting(date = new Date()) {
+  const hour = date.getHours();
+  return hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
+}
+
 function Hint({ text }: { text: string }) {
   return <Tooltip><TooltipTrigger asChild><button type="button" className="sb-hint" aria-label={text}><CircleHelp size={14} aria-hidden /></button></TooltipTrigger><TooltipContent className="max-w-64 text-xs">{text}</TooltipContent></Tooltip>;
 }
@@ -118,10 +124,7 @@ export default function InicioBPage() {
   return (
     <div className="sb-home">
       <header className="sb-head">
-        <div>
-          <p>{first ? `Olá, ${first}` : "Olá"} · resumo de {month.month.toLocaleLowerCase("pt-BR")}</p>
-          <h1>Seu mês</h1>
-        </div>
+        <h1>{greeting()}{first ? `, ${first}` : ""}</h1>
         <div className="sb-period" role="group" aria-label="Mês de referência">
           <button type="button" aria-label="Mês anterior" disabled={store.selectedMonth <= 0} onClick={() => selectMonth(store.selectedMonth - 1)}><ChevronLeft size={16} aria-hidden /></button>
           <label className="sr-only" htmlFor="sb-month">Mês de referência</label>
