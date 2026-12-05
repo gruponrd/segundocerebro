@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, CreditCard, Plus, Wallet } from "lucide-react";
 import { useFinanceStore } from "@/stores/financeStore";
 import { money, monthNumber } from "@/lib/planningTools";
-import { FINANCE_TERMS, cardAndLoanDebt, cardSpendingForMonth } from "@/lib/financeCalculations";
+import { FINANCE_TERMS, cardAndLoanDebt, cardDebtByProfile, cardSpendingForMonth } from "@/lib/financeCalculations";
 import { installmentPeriods } from "@/lib/installmentDates";
-import { bankCategoryLabel } from "@/lib/bankCategory";
+import { bankCategoryLabel, isInvestmentBank } from "@/lib/bankCategory";
 import { calendarDate } from "@/lib/calendarDate";
 import { CardPurchaseButton } from "@/components/CardPurchaseForm";
 import { AddBankCard } from "@/components/AddBankCard";
@@ -24,6 +24,9 @@ import "@/styles/pages/cards-preview.css";
 
 /* Cada cartão usa a cor escolhida em Detalhes (paleta ou código hex). "Todos" usa o verde da referência. */
 const ALL_CARDS_ACCENT = "#c6f16d";
+const INVESTMENT_ACCENT = "#b9b5ff";
+/* Filtros por perfil da dívida, além de "Todos" e de cada cartão. */
+const PROFILE_FILTERS: Record<string, string> = { "perfil:propria": FINANCE_TERMS.ownDebt.label, "perfil:investimento": FINANCE_TERMS.investmentDebt.label };
 const INK_DARK = "#0b0d0a";
 
 function rgb(hex: string) {
@@ -88,9 +91,17 @@ export default function CartoesNovoPage() {
   const basePeriod = reference.year * 12 + monthNumber(reference.month) - 1;
   const [filter, setFilter] = useState<string>("todos");
   const [picked, setPicked] = useState<number | null>(null);
-  const active = filter === "todos" ? banks : banks.filter(bank => bank.id === filter);
-  const activeBank = filter === "todos" ? null : active[0] ?? null;
-  const accent = activeBank ? lift(tone(activeBank)) : ALL_CARDS_ACCENT;
+  const active = filter === "todos" ? banks
+    : filter === "perfil:investimento" ? banks.filter(isInvestmentBank)
+    : filter === "perfil:propria" ? banks.filter(bank => !isInvestmentBank(bank))
+    : banks.filter(bank => bank.id === filter);
+  const activeBank = filter === "todos" || PROFILE_FILTERS[filter] ? null : active[0] ?? null;
+  const filterLabel = activeBank?.name ?? PROFILE_FILTERS[filter] ?? null;
+  const accent = activeBank ? lift(tone(activeBank)) : filter === "perfil:investimento" ? INVESTMENT_ACCENT : ALL_CARDS_ACCENT;
+  const hasInvestment = banks.some(isInvestmentBank);
+  const byProfile = cardDebtByProfile(banks);
+  const profileTotal = byProfile.own + byProfile.investment;
+  const toggleFilter = (next: string) => setFilter(filter === next ? "todos" : next);
 
   /* Dois meses antes até cinco depois do mês de referência: as faturas pela regra de fechamento do dia 11. */
   const series = useMemo(() => Array.from({ length: 8 }, (_, i) => {
@@ -130,9 +141,20 @@ export default function CartoesNovoPage() {
   return <div className="cz-page" style={{ "--cz-accent": accent, "--cz-accent-ink": inkOn(accent) } as React.CSSProperties}>
     <section className="cz-hero" aria-labelledby="cz-total">
       <div>
-        <p id="cz-total" className="cz-eyebrow">{FINANCE_TERMS.cardAndLoanDebt.label}</p>
+        <p id="cz-total" className="cz-eyebrow">{FINANCE_TERMS.cardAndLoanDebt.label}{filterLabel ? ` · ${filterLabel}` : ""}</p>
         <Money value={openDebt} className="cz-total" />
         <p className="cz-sub">Limite usado {money(used)} de {money(limit)}</p>
+        <div className="cz-split">
+          <span className="cz-split-bar" aria-hidden>
+            <i style={{ width: `${profileTotal > 0 ? (byProfile.own / profileTotal) * 100 : 100}%` }} />
+            <b style={{ width: `${profileTotal > 0 ? (byProfile.investment / profileTotal) * 100 : 0}%` }} />
+          </span>
+          <div className="cz-split-rows" role="group" aria-label="Filtrar pelo perfil da dívida">
+            <button type="button" aria-pressed={filter === "perfil:propria"} onClick={() => toggleFilter("perfil:propria")} title={FINANCE_TERMS.ownDebt.hint}><span className="cz-dot" aria-hidden />{FINANCE_TERMS.ownDebt.label}<strong>{money(byProfile.own)}</strong></button>
+            <button type="button" aria-pressed={filter === "perfil:investimento"} onClick={() => toggleFilter("perfil:investimento")} title={FINANCE_TERMS.investmentDebt.hint}><span className="cz-dot is-investment" aria-hidden />{FINANCE_TERMS.investmentDebt.label}<strong>{money(byProfile.investment)}</strong></button>
+          </div>
+          {!hasInvestment && <p className="cz-split-hint">Para separar o que é investimento (como a mudança), abra Detalhes no cartão e escolha o perfil "Investimento parcelado".</p>}
+        </div>
       </div>
       <div className="cz-actions">
         <CardPurchaseButton bankId={activeBank?.id}><Plus size={16} aria-hidden /> Nova compra</CardPurchaseButton>
@@ -151,6 +173,7 @@ export default function CartoesNovoPage() {
               <span className="cz-card-top">
                 {bank.logoDataUrl ? <BankLogo bank={bank} size="sm" decorative /> : <span className="cz-chip" aria-hidden />}
                 <span className="cz-card-kind">{bankCategoryLabel(bank.category)}</span>
+                {isInvestmentBank(bank) && <span className="cz-card-tag">Investimento</span>}
               </span>
               <span className="cz-card-name">{bank.name}</span>
               <span className="cz-card-foot">
@@ -169,11 +192,12 @@ export default function CartoesNovoPage() {
     <div className="cz-grid">
       <section className="cz-panel cz-analytics" aria-labelledby="cz-analytics-title">
         <div className="cz-row-head"><h2 id="cz-analytics-title">Faturas por mês</h2></div>
-        <div className="cz-filters" role="group" aria-label="Filtrar por cartão">
+        <div className="cz-filters" role="group" aria-label="Filtrar por perfil ou cartão">
           <button type="button" aria-pressed={filter === "todos"} onClick={() => setFilter("todos")}>Todos</button>
+          {hasInvestment && Object.entries(PROFILE_FILTERS).map(([key, label]) => <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
           {banks.map(bank => <button type="button" key={bank.id} aria-pressed={filter === bank.id} onClick={() => setFilter(bank.id)}>{bank.name}</button>)}
         </div>
-        <p className="cz-eyebrow">Fatura de {monthLabel(selected)}{activeBank ? ` · ${activeBank.name}` : ""}</p>
+        <p className="cz-eyebrow">Fatura de {monthLabel(selected)}{filterLabel ? ` · ${filterLabel}` : ""}</p>
         <Money value={selected.value} className="cz-month-total" />
 
         <div className="cz-chart">
@@ -224,7 +248,7 @@ export default function CartoesNovoPage() {
       <section className="cz-sheet" aria-labelledby="cz-list-title">
         <span className="cz-grabber" aria-hidden />
         <div className="cz-row-head"><h2 id="cz-list-title">Parcelas de {MONTHS_LONG[selected.month - 1]}</h2><span>{installments.length} {installments.length === 1 ? "item" : "itens"}</span></div>
-        {installments.length === 0 ? <p className="cz-none">Nenhuma parcela neste mês{activeBank ? ` no ${activeBank.name}` : ""}.</p> : <ul className="cz-list">
+        {installments.length === 0 ? <p className="cz-none">Nenhuma parcela neste mês{filterLabel ? ` em ${filterLabel}` : ""}.</p> : <ul className="cz-list">
           {installments.map(({ bank, item }) => <li key={`${bank.id}-${item.id}`}>
             <button type="button" onClick={() => store.setSelectedBank(bank)}>
               <span className="cz-avatar" style={{ background: tone(bank), color: inkOn(tone(bank)) }} aria-hidden>{item.description.trim().slice(0, 1).toLocaleUpperCase("pt-BR") || "•"}</span>

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { ExportXlsxButton } from "@/components/ExportXlsxButton";
+import { DebtProfileSplit } from "@/components/DebtProfileSplit";
 import { cardAndLoanDebt, cardSpendingForMonth, creditorDebt, FINANCE_TERMS, remainingBankDebt } from "@/lib/financeCalculations";
 import { incomeTotals } from "@/lib/incomeSources";
 import { Link } from "react-router-dom";
@@ -550,6 +551,7 @@ export default function DividaPage() {
         />
       </div>
 
+      <DebtProfileSplit banks={store.banks} creditors={store.creditors} />
 
       {/* Ideal income suggestion */}
       <IdealIncomeCard

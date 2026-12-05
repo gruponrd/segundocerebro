@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bank, CashflowMonth, Creditor } from "@/data/financialData";
-import { averageMonthIncome, cardAndLoanDebt, creditorDebt, forecastSurplus, monthIncome, monthOutflow, totalDebt } from "./financeCalculations";
+import { averageMonthIncome, cardAndLoanDebt, cardDebtByProfile, creditorDebt, debtByProfile, forecastSurplus, monthIncome, monthOutflow, totalDebt } from "./financeCalculations";
 
 const december: CashflowMonth = {
   month: "Dezembro", year: 2026,
@@ -33,6 +33,15 @@ describe("definições únicas de renda, sobra e dívida", () => {
     expect(cardAndLoanDebt(banks)).toBe(200);
     expect(creditorDebt(creditors)).toBe(750);
     expect(totalDebt(banks, creditors)).toBe(950);
+  });
+  it("perfil separa dívida própria de investimento parcelado e a soma é a dívida total", () => {
+    const own = bank("pendente");
+    const move: Bank = { ...bank("pendente"), id: "mudanca", profile: "investimento" };
+    const banks = [own, move, { ...bank("cancelado"), profile: "investimento" as const }];
+    expect(cardDebtByProfile(banks)).toEqual({ own: 200, investment: 200 });
+    const split = debtByProfile(banks, creditors);
+    expect(split).toEqual({ own: 950, investment: 200 });
+    expect(split.own + split.investment).toBe(totalDebt(banks, creditors));
   });
   it("renda média considera apenas meses com entradas", () => {
     expect(averageMonthIncome([december, { ...december, incomes: [] }, { ...december, incomes: [{ label: "x", amount: 1000 }] }])).toBe(2250.05);

@@ -76,6 +76,22 @@ export function cardAndLoanDebt(banks: Bank[]): number {
 }
 
 /** Dívida com credores: valor combinado menos o que já foi pago. */
+/** Parcelas em aberto dos cartões e empréstimos separadas pelo perfil (dívida própria ou investimento parcelado). */
+export function cardDebtByProfile(banks: Bank[]): { own: number; investment: number } {
+  const cents = banks.reduce((acc, bank) => {
+    const value = toCents(remainingBankDebt(bank));
+    if (bank.profile === "investimento") acc.investment += value; else acc.own += value;
+    return acc;
+  }, { own: 0, investment: 0 });
+  return { own: fromCents(cents.own), investment: fromCents(cents.investment) };
+}
+
+/** Dívida total separada pelo perfil: credores contam como dívida própria. A soma é sempre a Dívida total. */
+export function debtByProfile(banks: Bank[], creditors: Creditor[]): { own: number; investment: number } {
+  const cards = cardDebtByProfile(banks);
+  return { own: fromCents(toCents(cards.own) + toCents(creditorDebt(creditors))), investment: cards.investment };
+}
+
 export function creditorDebt(creditors: Creditor[]): number {
   return fromCents(creditors.reduce((sum, c) => sum + Math.max(0, toCents(c.totalDebt) - toCents(c.amountPaid)), 0));
 }
@@ -101,5 +117,7 @@ export const FINANCE_TERMS = {
   creditorDebt: { label: "Com credores", hint: "Valor combinado com cada credor menos o que já foi pago." },
   fixedIncome: { label: "Renda fixa cadastrada", hint: "Soma líquida das fontes de renda. Base para planejamento, não o que entra no mês." },
   averageIncome: { label: "Renda média", hint: "Média da renda dos meses com entradas lançadas." },
+  ownDebt: { label: "Dívida própria", hint: "Parcelas em aberto dos cartões e empréstimos com perfil de dívida própria, mais o saldo com credores." },
+  investmentDebt: { label: "Investimento parcelado", hint: "Parcelas em aberto dos cartões e empréstimos marcados como investimento, como uma mudança ou reforma." },
   pendingBalance: { label: "Saldo das pendências", hint: "O que falta receber menos o que falta pagar neste mês." },
 } as const;

@@ -1,10 +1,13 @@
 export type BankId = string;
 export type BankCategory = "cartao" | "emprestimo_credito";
+/** Para que serve a dívida: própria (padrão) ou um investimento pago em parcelas, como uma mudança. */
+export type BankProfile = "propria" | "investimento";
 
 export interface Bank {
   id: BankId;
   name: string;
   category?: BankCategory;
+  profile?: BankProfile;
   logoDataUrl?: string;
   color: string;
   glowClass: string;

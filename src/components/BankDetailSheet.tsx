@@ -1,4 +1,5 @@
 import { BankCategoryField } from "@/components/BankCategoryField";
+import { BankProfileField } from "@/components/BankProfileField";
 import { bankCategoryLabel } from "@/lib/bankCategory";
 import { CardPurchaseButton } from "@/components/CardPurchaseForm";
 import { useMemo, useState } from "react";
@@ -21,7 +22,7 @@ interface BankDetailSheetProps {
   onUpdateInstallment: (bankId: BankId, installmentId: string, updates: Partial<Omit<Installment, "id">>) => void;
   onRemoveInstallment: (bankId: BankId, installmentId: string) => void;
   onAddInstallment: (bankId: BankId, inst: Omit<Installment, "id">) => void;
-  onUpdateBank?: (bankId: BankId, updates: Partial<Pick<Bank, "name" | "limitTotal" | "status" | "color" | "glowClass" | "logoDataUrl" | "category">>) => void;
+  onUpdateBank?: (bankId: BankId, updates: Partial<Pick<Bank, "name" | "limitTotal" | "status" | "color" | "glowClass" | "logoDataUrl" | "category" | "profile">>) => void;
   onRemoveBank?: (bankId: BankId) => void;
 }
 
@@ -307,6 +308,7 @@ export function BankDetailSheet({ bank, open, onOpenChange, onUpdateInstallment,
           <div className="mt-5">
             <BankCategoryField value={bank.category} onChange={category => onUpdateBank(bank.id, { category })} />
             <p className="mt-2 mb-3 text-xs text-muted-foreground">{bankCategoryLabel(bank.category)}</p>
+            <div className="mb-3"><BankProfileField value={bank.profile} onChange={profile => onUpdateBank(bank.id, { profile })} /></div>
             <CardColorPicker value={bank.color} onChange={handleColorChange} />
             <div className="mt-3">
               <CardLogoField

@@ -1,5 +1,6 @@
-import type { BankCategory } from "@/data/financialData";
+import type { BankCategory, BankProfile } from "@/data/financialData";
 import { BankCategoryField } from "@/components/BankCategoryField";
+import { BankProfileField } from "@/components/BankProfileField";
 import { useState, useId } from "react";
 import { Plus, CreditCard } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -16,12 +17,13 @@ import { CardLogoField } from "@/components/CardLogoField";
 import { CARD_COLORS, getCardColor } from "@/data/cardColors";
 
 interface AddBankCardProps {
-  onAdd: (name: string, limitTotal: number, color: string, glowClass: string, logoDataUrl?: string, category?: BankCategory) => void;
+  onAdd: (name: string, limitTotal: number, color: string, glowClass: string, logoDataUrl?: string, category?: BankCategory, profile?: BankProfile) => void;
 }
 
 export function AddBankCard({ onAdd }: AddBankCardProps) {
   const inputId = useId();
   const [category, setCategory] = useState<BankCategory>("cartao");
+  const [profile, setProfile] = useState<BankProfile>("propria");
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [limit, setLimit] = useState("");
@@ -32,12 +34,13 @@ export function AddBankCard({ onAdd }: AddBankCardProps) {
     const limitVal = parseFloat(limit);
     if (!name.trim() || isNaN(limitVal) || limitVal <= 0) return;
     const c = getCardColor(colorId);
-    onAdd(name.trim(), limitVal, c.id, c.glow, logoDataUrl, category);
+    onAdd(name.trim(), limitVal, c.id, c.glow, logoDataUrl, category, profile);
     setName("");
     setLimit("");
     setColorId(CARD_COLORS[0].id);
     setLogoDataUrl(undefined);
     setCategory("cartao");
+    setProfile("propria");
     setOpen(false);
   };
 
@@ -58,6 +61,7 @@ export function AddBankCard({ onAdd }: AddBankCardProps) {
         </DialogHeader>
         <div className="space-y-4 pt-2">
           <BankCategoryField value={category} onChange={setCategory} />
+          <BankProfileField value={profile} onChange={setProfile} />
           <CardColorPicker value={colorId} onChange={(id) => setColorId(id)} label="Cor / bandeira do cartão" />
           <CardLogoField bankName={name.trim() || "novo cartão"} value={logoDataUrl} onChange={setLogoDataUrl} />
           <div>
