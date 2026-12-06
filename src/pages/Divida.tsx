@@ -4,42 +4,18 @@ import { DebtActionPlan } from "@/components/DebtActionPlan";
 import { DebtTrackingChart } from "@/components/DebtTrackingChart";
 import { PageHeader } from "@/components/PageHeader";
 import { CreditorWidget } from "@/components/CreditorWidget";
+import { CREDITOR_STATUS, creditorDueStatus } from "@/lib/creditorStatus";
 import { useFinanceStore } from "@/stores/financeStore";
-import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  TrendingDown, AlertTriangle, Clock, CheckCircle2, Calculator, History, Bell,
-} from "lucide-react";
+import { History, Bell } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { ExportXlsxButton } from "@/components/ExportXlsxButton";
 import { DebtOverview } from "@/components/DebtOverview";
 import "@/styles/pages/debts.css";
-import { cardSpendingForMonth, FINANCE_TERMS, remainingBankDebt } from "@/lib/financeCalculations";
-import { incomeTotals } from "@/lib/incomeSources";
-import { Link } from "react-router-dom";
+import { remainingBankDebt } from "@/lib/financeCalculations";
+import type { Bank, Creditor } from "@/data/financialData";
 
-const MONTH_MAP: Record<string, number> = {
-  Janeiro: 0, Fevereiro: 1, Março: 2, Abril: 3, Maio: 4, Junho: 5,
-  Julho: 6, Agosto: 7, Setembro: 8, Outubro: 9, Novembro: 10, Dezembro: 11,
-};
-
-/* ───── Helpers ───── */
-
-function getDueDateStatus(dueDate?: string): "overdue" | "soon" | "ok" {
-  if (!dueDate) return "ok";
-  const now = new Date();
-  const due = new Date(`${dueDate}T00:00:00`);
-  const diffDays = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays < 0) return "overdue";
-  if (diffDays <= 7) return "soon";
-  return "ok";
-}
-
-const STATUS_CONFIG = {
-  overdue: { color: "text-destructive", bg: "bg-destructive/10", border: "border-destructive/30", icon: AlertTriangle, label: "Atrasado" },
-  soon: { color: "text-yellow-500", bg: "bg-yellow-500/10", border: "border-yellow-500/30", icon: Clock, label: "Vence em breve" },
-  ok: { color: "text-chart-2", bg: "bg-chart-2/10", border: "border-chart-2/30", icon: CheckCircle2, label: "Em dia" },
-};
+const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /* ───── Donut Chart ───── */
 
@@ -125,95 +101,46 @@ function DebtDonutChart({ data }: { data: { name: string; value: number; paid: n
   );
 }
 
-/* ───── Debt Cards (per creditor) ───── */
+/* ───── Pagamentos de dívidas ───── */
 
-function DebtCard({ creditor }: { creditor: ReturnType<typeof useFinanceStore>["creditors"][0] }) {
-  const remaining = creditor.totalDebt - creditor.amountPaid;
-  const pct = creditor.totalDebt > 0 ? (creditor.amountPaid / creditor.totalDebt) * 100 : 100;
-  const status = getDueDateStatus(creditor.dueDate);
-  const cfg = STATUS_CONFIG[status];
-  const StatusIcon = cfg.icon;
-  const isComplete = pct >= 100;
+/** Parcelas de cartões e empréstimos marcadas como pagas, mais o total já pago a cada credor. Despesas do Fluxo não entram. */
+function PaymentHistory({ banks, creditors }: { banks: Bank[]; creditors: Creditor[] }) {
+  const installments = useMemo(() => banks
+    .flatMap(bank => bank.installments.filter(item => item.status === "pago").map(item => ({ bank, item })))
+    .sort((a, b) => b.item.dueDate.localeCompare(a.item.dueDate))
+    .slice(0, 12), [banks]);
+  const paidCreditors = creditors.filter(c => c.amountPaid > 0);
 
-  return (
-    <div className={`rounded-xl border ${isComplete ? "border-chart-2/30" : cfg.border} bg-card/80 backdrop-blur-sm p-4 space-y-3`}>
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-semibold text-foreground">{creditor.name}</p>
-          <p className="text-xs text-muted-foreground">
-            Saldo: <span className="text-money font-semibold text-foreground">{money(remaining)}</span>
-          </p>
-        </div>
-        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${isComplete ? "bg-chart-2/10 text-chart-2" : `${cfg.bg} ${cfg.color}`}`}>
-          <StatusIcon className="w-3 h-3" />
-          {isComplete ? "Quitado" : cfg.label}
-        </div>
-      </div>
-
-      <div className="flex gap-4 text-xs text-muted-foreground">
-        {creditor.interestRate != null && creditor.interestRate > 0 && (
-          <span>Juros: <span className="text-foreground font-medium">{creditor.interestRate}% a.m.</span></span>
-        )}
-        {creditor.dueDate && (
-          <span>Vencimento: <span className="text-foreground font-medium">{new Date(`${creditor.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}</span></span>
-        )}
-      </div>
-
-      <div>
-        <div className="flex justify-between text-[11px] text-muted-foreground mb-1">
-          <span>{pct.toFixed(0)}% quitado</span>
-          <span className="text-money">{money(creditor.amountPaid)} / {creditor.totalDebt.toLocaleString("pt-BR")}</span>
-        </div>
-        <Progress
-          value={Math.min(pct, 100)}
-          className={`h-2 bg-secondary ${isComplete ? "[&>div]:bg-chart-2" : status === "overdue" ? "[&>div]:bg-destructive" : status === "soon" ? "[&>div]:bg-yellow-500" : "[&>div]:bg-primary"}`}
-        />
-      </div>
-    </div>
-  );
-}
-
-
-/* ───── Payment History Timeline ───── */
-
-function PaymentHistory({ cashflowMonths }: { cashflowMonths: ReturnType<typeof useFinanceStore>["cashflowMonths"] }) {
-  const paidEntries = useMemo(() => {
-    const entries: { month: string; year: number; label: string; amount: number }[] = [];
-    cashflowMonths.forEach(m => {
-      m.expenses.filter(e => e.paid).forEach(e => {
-        entries.push({ month: m.month, year: m.year, label: e.label, amount: e.amount });
-      });
-    });
-    return entries.slice(-12); // Last 12
-  }, [cashflowMonths]);
-
-  if (paidEntries.length === 0) return null;
+  if (installments.length === 0 && paidCreditors.length === 0) return null;
+  const monthLabel = (date: string) => { const m = Number(date.slice(5, 7)); return m ? `${MONTHS_SHORT[m - 1]} de ${date.slice(0, 4)}` : "sem data"; };
+  const rows = [
+    ...installments.map(({ bank, item }) => ({ key: `i-${bank.id}-${item.id}`, label: item.description, detail: `${bank.name} · ${item.totalInstallments > 1 ? `parcela ${item.currentInstallment}/${item.totalInstallments}` : "à vista"} · ${monthLabel(item.dueDate)}`, amount: item.installmentAmount })),
+    ...paidCreditors.map(c => ({ key: `c-${c.id}`, label: c.name, detail: "Credor · total pago até agora", amount: c.amountPaid })),
+  ];
 
   return (
     <Card className="glass-card">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-muted-foreground" />
-          <CardTitle className="text-sm font-medium text-muted-foreground">Histórico de pagamentos</CardTitle>
+          <CardTitle className="text-sm font-medium text-muted-foreground">Pagamentos de dívidas</CardTitle>
         </div>
+        <p className="text-xs text-muted-foreground">Últimas parcelas pagas de cartões e empréstimos, e o que já foi pago a cada credor.</p>
       </CardHeader>
       <CardContent>
         <div className="relative space-y-0">
-          {paidEntries.map((e, i) => (
-            <div key={i} className="flex gap-3 pb-3 last:pb-0">
-              {/* Timeline line */}
+          {rows.map((e, i) => (
+            <div key={e.key} className="flex gap-3 pb-3 last:pb-0">
               <div className="flex flex-col items-center">
                 <div className="w-2 h-2 rounded-full bg-chart-2 mt-1.5" />
-                {i < paidEntries.length - 1 && <div className="w-px flex-1 bg-border/50" />}
+                {i < rows.length - 1 && <div className="w-px flex-1 bg-border/50" />}
               </div>
-              <div className="flex-1 flex items-center justify-between pb-2">
-                <div>
-                  <p className="text-sm text-foreground">{e.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{e.month} {e.year}</p>
+              <div className="flex-1 flex items-center justify-between gap-3 pb-2">
+                <div className="min-w-0">
+                  <p className="text-sm text-foreground [overflow-wrap:anywhere]">{e.label}</p>
+                  <p className="text-[11px] text-muted-foreground">{e.detail}</p>
                 </div>
-                <span className="text-sm font-semibold text-chart-2 text-money">
-                  {money(e.amount)}
-                </span>
+                <span className="text-sm font-semibold text-chart-2 text-money">{money(e.amount)}</span>
               </div>
             </div>
           ))}
@@ -229,7 +156,7 @@ function DueDateAlerts({ creditors }: { creditors: ReturnType<typeof useFinanceS
   const alerts = creditors
     .filter(c => c.amountPaid < c.totalDebt && c.dueDate)
     .map(c => {
-      const status = getDueDateStatus(c.dueDate);
+      const status = creditorDueStatus(c.dueDate);
       const due = new Date(c.dueDate!);
       const diffDays = Math.ceil((due.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
       return { ...c, status, diffDays };
@@ -249,7 +176,7 @@ function DueDateAlerts({ creditors }: { creditors: ReturnType<typeof useFinanceS
       </CardHeader>
       <CardContent className="space-y-2">
         {alerts.map(a => {
-          const cfg = STATUS_CONFIG[a.status];
+          const cfg = CREDITOR_STATUS[a.status];
           return (
             <div key={a.id} className={`flex items-center justify-between p-3 rounded-lg ${cfg.bg}`}>
               <div className="flex items-center gap-2">
@@ -277,161 +204,6 @@ function DueDateAlerts({ creditors }: { creditors: ReturnType<typeof useFinanceS
   );
 }
 
-/* ───── Ideal Income Suggestion ───── */
-
-function IdealIncomeCard({
-  banks,
-  cashflowMonths,
-  totalRemaining,
-  currentIncome,
-}: {
-  banks: ReturnType<typeof useFinanceStore>["banks"];
-  cashflowMonths: ReturnType<typeof useFinanceStore>["cashflowMonths"];
-  totalRemaining: number;
-  currentIncome: number;
-}) {
-  const {
-    avgMonthlyCost,
-    creditorAllocation,
-    idealIncome,
-    gap,
-    status,
-    statusLabel,
-    statusColor,
-    StatusIcon,
-  } = useMemo(() => {
-    const monthsWithCost = cashflowMonths.map((m) => {
-      const manual = m.expenses.reduce((s, e) => s + e.amount, 0);
-      const monthIdx = MONTH_MAP[m.month];
-      const cardTotal = monthIdx === undefined ? 0 : cardSpendingForMonth(banks, monthIdx + 1, m.year);
-      return manual + cardTotal;
-    });
-
-    const avgCost =
-      monthsWithCost.length > 0
-        ? monthsWithCost.reduce((s, c) => s + c, 0) / monthsWithCost.length
-        : 0;
-
-    // Suggest allocating enough to clear remaining debt in 24 months (conservative baseline)
-    const allocation = totalRemaining > 0 ? totalRemaining / 24 : 0;
-    const base = avgCost + allocation;
-    const ideal = base * 1.2; // 20% safety margin
-
-    const gapValue = ideal - currentIncome;
-    let st: "ok" | "warn" | "danger";
-    if (currentIncome >= ideal) st = "ok";
-    else if (currentIncome >= ideal * 0.85) st = "warn";
-    else st = "danger";
-
-    const config = {
-      ok: {
-        label: "Renda cobre com folga",
-        color: "text-chart-2",
-        bg: "bg-chart-2/10",
-        border: "border-chart-2/30",
-        bar: "bg-chart-2",
-        Icon: CheckCircle2,
-      },
-      warn: {
-        label: "Renda cobre, mas sem margem",
-        color: "text-yellow-500",
-        bg: "bg-yellow-500/10",
-        border: "border-yellow-500/30",
-        bar: "bg-yellow-500",
-        Icon: AlertTriangle,
-      },
-      danger: {
-        label: "Renda abaixo do ideal",
-        color: "text-destructive",
-        bg: "bg-destructive/10",
-        border: "border-destructive/30",
-        bar: "bg-destructive",
-        Icon: TrendingDown,
-      },
-    }[st];
-
-    return {
-      avgMonthlyCost: avgCost,
-      creditorAllocation: allocation,
-      idealIncome: ideal,
-      gap: gapValue,
-      status: st,
-      statusLabel: config.label,
-      statusColor: config.color,
-      StatusIcon: config.Icon,
-    };
-  }, [banks, cashflowMonths, totalRemaining, currentIncome]);
-
-  const coverageRatio = idealIncome > 0 ? (currentIncome / idealIncome) * 100 : 100;
-
-  return (
-    <Card className="glass-card">
-      <CardHeader className="pb-3 relative">
-        <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div>
-              <CardTitle className="text-lg font-semibold">Renda ideal sugerida</CardTitle>
-              <p className="text-xs text-muted-foreground">Quanto sua renda deveria ser para cobrir custos com folga</p>
-            </div>
-          </div>
-          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium ${status === "ok" ? "bg-chart-2/10 text-chart-2" : status === "warn" ? "bg-yellow-500/10 text-yellow-500" : "bg-destructive/10 text-destructive"}`}>
-            <StatusIcon className="w-3.5 h-3.5" />
-            {statusLabel}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="relative space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-xs text-muted-foreground">Renda líquida ideal</p>
-            <p className="text-2xl font-bold text-primary text-money">{money(Math.round(idealIncome))}</p>
-            <p className="text-[11px] text-muted-foreground">com 20% de margem</p>
-          </div>
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-xs text-muted-foreground">{FINANCE_TERMS.fixedIncome.label}</p>
-            <p className="text-2xl font-bold text-foreground text-money">{money(currentIncome)}</p>
-            <Link to="/lancamentos/renda" className="text-xs text-primary underline underline-offset-2">{currentIncome > 0 ? "Ver bruto e descontos" : "Cadastrar renda fixa"}</Link>
-          </div>
-          <div className="p-3 rounded-xl bg-secondary/40">
-            <p className="text-xs text-muted-foreground">Diferença</p>
-            <p className={`text-2xl font-bold text-money ${gap > 0 ? "text-destructive" : "text-chart-2"}`}>
-              {gap > 0 ? "+" : ""}{money(Math.round(Math.abs(gap)))}
-            </p>
-            <p className="text-[11px] text-muted-foreground">{gap > 0 ? "faltam" : "sobram"} por mês</p>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Cobertura atual</span>
-            <span className="font-semibold text-foreground">{coverageRatio.toFixed(0)}% da renda ideal</span>
-          </div>
-          <div className="relative h-2.5 rounded-full bg-secondary overflow-hidden">
-            <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-all duration-700 ${status === "ok" ? "bg-chart-2" : status === "warn" ? "bg-yellow-500" : "bg-destructive"}`}
-              style={{ width: `${Math.min(coverageRatio, 100)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-primary/5 border border-primary/20">
-          <Calculator className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Consideramos seus custos médios mensais de{" "}
-            <span className="text-foreground font-semibold text-money">{money(Math.round(avgMonthlyCost))}</span>
-            {" "}mais uma alocação de{" "}
-            <span className="text-foreground font-semibold text-money">{money(Math.round(creditorAllocation))}</span>
-            /mês para quitar dívidas em 24 meses, com 20% de reserva.
-          </p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ───── Page ───── */
-
-
 export default function DividaPage() {
   const store = useFinanceStore();
 
@@ -456,7 +228,7 @@ export default function DividaPage() {
 
   return (
     <div className="page-container dv-page">
-      <PageHeader title="Dívidas" description="O total em aberto, o plano de quitação e o histórico de pagamentos." actions={<ExportXlsxButton />} />
+      <PageHeader title="Dívidas" description="O total em aberto, o plano de quitação e os pagamentos feitos." actions={<ExportXlsxButton />} />
 
       {/* 1. Total em aberto e o que compõe cada categoria */}
       <DebtOverview />
@@ -477,31 +249,16 @@ export default function DividaPage() {
       <section className="dv-section" aria-labelledby="dv-creditors-title">
         <div className="dv-section-head"><h2 id="dv-creditors-title">Credores</h2><p>Maior taxa de juros primeiro. Cadastre e atualize os valores pagos aqui.</p></div>
         <DueDateAlerts creditors={store.creditors} />
-        {sortedCreditors.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sortedCreditors.map(c => <DebtCard key={c.id} creditor={c} />)}
-        </div>}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <CreditorWidget
-            creditors={store.creditors}
-            totalDebt={store.totalCreditorsDebt}
-            totalPaid={store.totalCreditorsPaid}
-            onAdd={store.addCreditor}
-            onRemove={store.removeCreditor}
-            onUpdate={store.updateCreditor}
-          />
-        </div>
+        <CreditorWidget
+          creditors={sortedCreditors}
+          onAdd={store.addCreditor}
+          onRemove={store.removeCreditor}
+          onUpdate={store.updateCreditor}
+        />
       </section>
 
-      {/* 5. Histórico */}
-      <PaymentHistory cashflowMonths={store.cashflowMonths} />
-
-      {/* 6. Planejamento de renda */}
-      <IdealIncomeCard
-        banks={store.banks}
-        cashflowMonths={store.cashflowMonths}
-        totalRemaining={store.totalDebt}
-        currentIncome={incomeTotals(store.incomeSources).net}
-      />
+      {/* 5. Histórico: só pagamentos de dívidas */}
+      <PaymentHistory banks={store.banks} creditors={store.creditors} />
     </div>
   );
 }

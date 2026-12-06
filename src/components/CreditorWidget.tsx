@@ -1,19 +1,21 @@
 import { useState } from "react";
-import { Users, Plus, Check, X, Pencil, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Plus, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { type Creditor } from "@/data/financialData";
+import { money } from "@/lib/planningTools";
+import { CREDITOR_STATUS, creditorDueStatus } from "@/lib/creditorStatus";
 
 interface CreditorWidgetProps {
   creditors: Creditor[];
-  totalDebt: number;
-  totalPaid: number;
   onAdd: (name: string, totalDebt: number) => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid">>) => void;
 }
 
-function EditableCreditor({ c, onRemove, onUpdate }: {
+const rate = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+function CreditorCard({ c, onRemove, onUpdate }: {
   c: Creditor;
   onRemove: (id: string) => void;
   onUpdate: CreditorWidgetProps["onUpdate"];
@@ -23,8 +25,12 @@ function EditableCreditor({ c, onRemove, onUpdate }: {
   const [debt, setDebt] = useState(String(c.totalDebt));
   const [paid, setPaid] = useState(String(c.amountPaid));
 
-  const pct = c.totalDebt > 0 ? (c.amountPaid / c.totalDebt) * 100 : 0;
+  const remaining = Math.max(0, c.totalDebt - c.amountPaid);
+  const pct = c.totalDebt > 0 ? Math.min(100, (c.amountPaid / c.totalDebt) * 100) : 0;
   const isComplete = pct >= 100;
+  const cfg = CREDITOR_STATUS[creditorDueStatus(c.dueDate)];
+  const StatusIcon = isComplete ? CheckCircle2 : cfg.icon;
+  const startEditing = () => { setName(c.name); setDebt(String(c.totalDebt)); setPaid(String(c.amountPaid)); setEditing(true); };
 
   const handleSave = () => {
     const d = parseFloat(debt);
@@ -37,58 +43,66 @@ function EditableCreditor({ c, onRemove, onUpdate }: {
 
   if (editing) {
     return (
-      <div className="space-y-1.5 p-2 rounded-xl bg-secondary/30">
-        <Input aria-label="Nome do credor" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome" className="h-7 text-xs rounded-lg" autoFocus />
-        <div className="flex gap-1.5">
-          <Input type="number" aria-label="Dívida total em reais" value={debt} onChange={(e) => setDebt(e.target.value)} placeholder="Dívida total" className="h-7 text-xs rounded-lg" />
-          <Input type="number" aria-label="Valor pago em reais" value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="Pago" className="h-7 text-xs rounded-lg" />
+      <div className="space-y-2 rounded-xl border border-border/60 bg-secondary/30 p-4">
+        <label className="block space-y-1 text-xs text-muted-foreground">Nome
+          <Input aria-label="Nome do credor" value={name} onChange={(e) => setName(e.target.value)} className="h-8 rounded-lg text-sm" autoFocus />
+        </label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className="space-y-1 text-xs text-muted-foreground">Dívida total (R$)
+            <Input type="number" aria-label="Dívida total em reais" value={debt} onChange={(e) => setDebt(e.target.value)} className="h-8 rounded-lg text-sm" />
+          </label>
+          <label className="space-y-1 text-xs text-muted-foreground">Já pago (R$)
+            <Input type="number" aria-label="Valor pago em reais" value={paid} onChange={(e) => setPaid(e.target.value)} className="h-8 rounded-lg text-sm" />
+          </label>
         </div>
-        <div className="flex gap-1 justify-end">
-          <button onClick={handleSave} aria-label="Salvar credor" className="icon-action hover:bg-income/20 text-income"><Check className="w-3.5 h-3.5" /></button>
-          <button onClick={() => setEditing(false)} aria-label="Cancelar edição de credor" className="icon-action hover:bg-expense/20 text-expense"><X className="w-3.5 h-3.5" /></button>
+        <div className="flex justify-end gap-1">
+          <button onClick={handleSave} aria-label="Salvar credor" className="icon-action text-income hover:bg-income/20"><Check className="h-4 w-4" /></button>
+          <button onClick={() => setEditing(false)} aria-label="Cancelar edição de credor" className="icon-action text-expense hover:bg-expense/20"><X className="h-4 w-4" /></button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="group">
-      <div className="flex justify-between items-center mb-1">
-        <button type="button" aria-label={`Editar credor ${c.name}`}
-          className={`min-h-9 text-left rounded focus-visible:ring-2 focus-visible:ring-ring text-sm cursor-pointer hover:text-primary transition-colors ${isComplete ? "text-income line-through" : "text-foreground"}`}
-          onClick={() => { setName(c.name); setDebt(String(c.totalDebt)); setPaid(String(c.amountPaid)); setEditing(true); }}
-        >
-          {c.name}
-        </button>
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-muted-foreground">{pct.toFixed(0)}%</span>
-          <button
-            aria-label={`Excluir credor ${c.name}`} onClick={() => onRemove(c.id)}
-            className="icon-action hover:bg-expense/20 text-muted-foreground hover:text-expense"
-          >
-            <X className="w-3 h-3" />
+    <div className={`space-y-3 rounded-xl border bg-card/80 p-4 ${isComplete ? "border-chart-2/30" : cfg.border}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <button type="button" aria-label={`Editar credor ${c.name}`} onClick={startEditing}
+            className={`min-h-8 rounded text-left text-sm font-semibold transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere] ${isComplete ? "text-income line-through" : "text-foreground"}`}>
+            {c.name}
+          </button>
+          <p className="text-xs text-muted-foreground">Saldo: <span className="text-money font-semibold text-foreground">{money(remaining)}</span></p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${isComplete ? "bg-chart-2/10 text-chart-2" : `${cfg.bg} ${cfg.color}`}`}>
+            <StatusIcon className="h-3 w-3" aria-hidden />{isComplete ? "Quitado" : cfg.label}
+          </span>
+          <button aria-label={`Excluir credor ${c.name}`} onClick={() => onRemove(c.id)} className="icon-action text-muted-foreground hover:bg-expense/20 hover:text-expense">
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
-      <Progress
-        value={pct}
-        className={`h-1.5 bg-secondary ${isComplete ? "[&>div]:bg-income" : "[&>div]:bg-primary"}`}
-      />
-      <div className="flex justify-between text-[11px] text-muted-foreground mt-0.5">
-        <button type="button" aria-label={`Editar valor pago a ${c.name}`}
-          className="min-h-9 rounded focus-visible:ring-2 focus-visible:ring-ring cursor-pointer hover:text-foreground transition-colors"
-          onClick={() => { setName(c.name); setDebt(String(c.totalDebt)); setPaid(String(c.amountPaid)); setEditing(true); }}
-        >
-          R$ {c.amountPaid.toLocaleString("pt-BR")}
-        </button>
-        <span>R$ {c.totalDebt.toLocaleString("pt-BR")}</span>
+
+      {(!!c.interestRate || c.dueDate) && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {!!c.interestRate && c.interestRate > 0 && <span>Juros: <span className="font-medium text-foreground">{rate(c.interestRate)}% a.m.</span></span>}
+        {c.dueDate && <span>Vencimento: <span className="font-medium text-foreground">{new Date(`${c.dueDate}T00:00:00`).toLocaleDateString("pt-BR")}</span></span>}
+      </div>}
+
+      <div>
+        <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
+          <span>{pct.toFixed(0)}% quitado</span>
+          <button type="button" aria-label={`Editar valor pago a ${c.name}`} onClick={startEditing} className="text-money rounded hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            {money(c.amountPaid)} de {money(c.totalDebt)}
+          </button>
+        </div>
+        <Progress value={pct} className={`h-2 bg-secondary ${isComplete ? "[&>div]:bg-chart-2" : cfg.bar}`} />
       </div>
     </div>
   );
 }
 
-export function CreditorWidget({ creditors, totalDebt, totalPaid, onAdd, onRemove, onUpdate }: CreditorWidgetProps) {
-  const overallPercent = totalDebt > 0 ? (totalPaid / totalDebt) * 100 : 0;
+/** Lista única de credores: situação, juros, vencimento, progresso, edição e cadastro. */
+export function CreditorWidget({ creditors, onAdd, onRemove, onUpdate }: CreditorWidgetProps) {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDebt, setNewDebt] = useState("");
@@ -104,54 +118,25 @@ export function CreditorWidget({ creditors, totalDebt, totalPaid, onAdd, onRemov
   };
 
   return (
-    <div className="glass-card rounded-2xl p-5 animate-float-in" style={{ animationDelay: "300ms" }}>
-      <div className="flex items-center gap-2 mb-4">
-        <Users className="w-4 h-4 text-muted-foreground" />
-        <h3 className="text-sm font-medium text-muted-foreground">Credores</h3>
-      </div>
+    <div className="space-y-3">
+      {creditors.length > 0 ? <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {creditors.map((c) => <CreditorCard key={c.id} c={c} onRemove={onRemove} onUpdate={onUpdate} />)}
+      </div> : <p className="text-sm text-muted-foreground">Nenhum credor cadastrado.</p>}
 
-      <div className="card-inset mb-4 p-3 rounded-xl bg-secondary/40">
-        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-          <span>Quitação Total</span>
-          <span>{overallPercent.toFixed(0)}%</span>
-        </div>
-        <Progress value={overallPercent} className="h-2 bg-secondary [&>div]:bg-income" />
-        <div className="flex justify-between mt-2 text-xs">
-          <span className="text-muted-foreground">
-            Pago: <span className="text-income text-money">R$ {totalPaid.toLocaleString("pt-BR")}</span>
-          </span>
-          <span className="text-muted-foreground">
-            Total: <span className="text-foreground text-money">R$ {totalDebt.toLocaleString("pt-BR")}</span>
-          </span>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {creditors.map((c) => (
-          <EditableCreditor key={c.id} c={c} onRemove={onRemove} onUpdate={onUpdate} />
-        ))}
-      </div>
-
-      {/* Add creditor */}
-      <div className="mt-3">
-        {adding ? (
-          <div className="space-y-1.5 p-2 rounded-xl bg-secondary/30">
-            <Input aria-label="Nome do novo credor" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do credor" className="h-7 text-xs rounded-lg" autoFocus />
-            <Input type="number" aria-label="Dívida do novo credor em reais" value={newDebt} onChange={(e) => setNewDebt(e.target.value)} placeholder="Valor da dívida" className="h-7 text-xs rounded-lg" />
-            <div className="flex gap-1 justify-end">
-              <button onClick={handleAdd} aria-label="Salvar credor" className="icon-action hover:bg-income/20 text-income"><Check className="w-3.5 h-3.5" /></button>
-              <button onClick={() => setAdding(false)} aria-label="Cancelar edição de credor" className="icon-action hover:bg-expense/20 text-expense"><X className="w-3.5 h-3.5" /></button>
-            </div>
+      {adding ? (
+        <div className="max-w-md space-y-2 rounded-xl bg-secondary/30 p-3">
+          <Input aria-label="Nome do novo credor" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome do credor" className="h-8 rounded-lg text-sm" autoFocus />
+          <Input type="number" aria-label="Dívida do novo credor em reais" value={newDebt} onChange={(e) => setNewDebt(e.target.value)} placeholder="Valor da dívida" className="h-8 rounded-lg text-sm" />
+          <div className="flex justify-end gap-1">
+            <button onClick={handleAdd} aria-label="Salvar credor" className="icon-action text-income hover:bg-income/20"><Check className="h-4 w-4" /></button>
+            <button onClick={() => setAdding(false)} aria-label="Cancelar edição de credor" className="icon-action text-expense hover:bg-expense/20"><X className="h-4 w-4" /></button>
           </div>
-        ) : (
-          <button
-            onClick={() => setAdding(true)}
-            className="min-h-10 rounded flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
-          >
-            <Plus className="w-3 h-3" /> Adicionar credor
-          </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <button onClick={() => setAdding(true)} className="flex min-h-10 items-center gap-1.5 rounded text-sm text-muted-foreground transition-colors hover:text-primary">
+          <Plus className="h-4 w-4" /> Adicionar credor
+        </button>
+      )}
     </div>
   );
 }

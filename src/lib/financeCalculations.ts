@@ -117,6 +117,13 @@ export function averageMonthIncome(months: CashflowMonth[]): number {
   return totals.length ? fromCents(Math.round(totals.reduce((sum, value) => sum + toCents(value), 0) / totals.length)) : 0;
 }
 
+/** Custo médio mensal: média das Saídas do mês nos meses que já têm despesas lançadas.
+ * Meses futuros só com parcelas de cartão ficam de fora, para não diluir a média. */
+export function averageMonthOutflow(months: CashflowMonth[], banks: Bank[]): number {
+  const totals = months.filter(month => month.expenses.some(item => toCents(item.amount) > 0)).map(month => toCents(monthOutflow(month, banks)));
+  return totals.length ? fromCents(Math.round(totals.reduce((sum, value) => sum + value, 0) / totals.length)) : 0;
+}
+
 /** Nomes e definições curtas, usados em rótulos e dicas. */
 export const FINANCE_TERMS = {
   monthIncome: { label: "Renda do mês", hint: "Entradas lançadas no Fluxo para este mês, recebidas ou não." },

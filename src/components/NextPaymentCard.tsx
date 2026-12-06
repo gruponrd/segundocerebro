@@ -10,8 +10,13 @@ const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 const fullDate = (date: string) => date.split("-").reverse().join("/");
 const saoPauloDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
 
+/* A entrada paga as contas em ordem de vencimento. Uma conta que vence antes dela só é coberta depois do
+ * vencimento: para pagar em dia, é preciso usar o saldo que já existe. */
 function PaymentRow({ account, today, deposit }: { account: Plan["accounts"][number]; today: string; deposit: string }) {
   const timing = account.date < today ? "Em atraso" : account.date < deposit ? "Vence antes do recebimento" : null;
+  const status = !account.covered ? { text: "Fica em aberto", tone: "text-expense" }
+    : timing ? { text: "Coberta só após o vencimento", tone: "text-amber-600 dark:text-amber-400" }
+    : { text: "Coberta pela entrada", tone: "text-income" };
   return <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 border-t border-border/60 py-2.5 text-xs">
     <time dateTime={account.date} className="font-medium tabular-nums text-muted-foreground">{shortDate(account.date)}</time>
     <div className="min-w-0">
@@ -20,7 +25,7 @@ function PaymentRow({ account, today, deposit }: { account: Plan["accounts"][num
     </div>
     <div className="text-right">
       <p className="font-semibold tabular-nums">{amounts(account.cents)}</p>
-      <p className={`mt-0.5 ${account.covered ? "text-income" : "text-expense"}`}>{account.covered ? "Coberta após entrada" : "Fica em aberto"}</p>
+      <p className={`mt-0.5 ${status.tone}`}>{status.text}</p>
     </div>
   </li>;
 }
@@ -56,7 +61,7 @@ export function NextPaymentCard({ months, banks }: { months: CashflowMonth[]; ba
         : <p className="text-sm text-muted-foreground">Nenhuma conta pendente com vencimento até {shortDate(plan.until)}.</p>}
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
         {plan.nextDate ? `Lista até a véspera da entrada prevista de ${fullDate(plan.nextDate)}.` : `Lista até o fim do mês do recebimento, ${fullDate(plan.until)}.`}
-        {" A previsão usa somente esse recebimento e as contas com data cadastrada."}
+        {" A previsão usa somente esse recebimento e as contas com data cadastrada. Para pagar em dia o que vence antes da entrada, use o saldo atual."}
       </p>
     </> : <p className="mt-2 text-sm text-muted-foreground">Nenhuma entrada pendente com data a partir de hoje. Informe a data de um recebimento previsto para montar o plano.</p>}
   </section>;

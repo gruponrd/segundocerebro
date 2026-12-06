@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bank, CashflowMonth, Creditor } from "@/data/financialData";
-import { averageMonthIncome, cardAndLoanDebt, cardDebtByProfile, creditorDebt, debtByCategory, debtByProfile, forecastSurplus, monthIncome, monthOutflow, totalDebt } from "./financeCalculations";
+import { averageMonthIncome, averageMonthOutflow, cardAndLoanDebt, cardDebtByProfile, creditorDebt, debtByCategory, debtByProfile, forecastSurplus, monthIncome, monthOutflow, totalDebt } from "./financeCalculations";
 
 const december: CashflowMonth = {
   month: "Dezembro", year: 2026,
@@ -52,5 +52,14 @@ describe("definições únicas de renda, sobra e dívida", () => {
   });
   it("renda média considera apenas meses com entradas", () => {
     expect(averageMonthIncome([december, { ...december, incomes: [] }, { ...december, incomes: [{ label: "x", amount: 1000 }] }])).toBe(2250.05);
+  });
+});
+
+describe("custo médio mensal", () => {
+  it("usa só os meses com despesas lançadas, somando as parcelas de cartão do mês", () => {
+    const empty: CashflowMonth = { month: "Janeiro", year: 2027, incomes: [], expenses: [] };
+    const november: CashflowMonth = { month: "Novembro", year: 2026, incomes: [], expenses: [{ label: "Aluguel", amount: 1000, paid: true }] };
+    expect(averageMonthOutflow([november, december, empty], [])).toBe(1100);
+    expect(averageMonthOutflow([empty], [])).toBe(0);
   });
 });

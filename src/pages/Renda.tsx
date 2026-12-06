@@ -7,6 +7,7 @@ import { IncomeSourceEditor } from "@/components/IncomeSourceEditor";
 import { incomeTotals } from "@/lib/incomeSources";
 import { FINANCE_TERMS } from "@/lib/financeCalculations";
 import { PageHeader } from "@/components/PageHeader";
+import { IdealIncomeCard } from "@/components/IdealIncomeCard";
 
 /** Renda fixa cadastrada: base de planejamento. O que entra em cada mês fica no Fluxo (Renda do mês). */
 export default function RendaPage() {
@@ -43,6 +44,8 @@ export default function RendaPage() {
           </dl>
         )}
       </section>
+
+      <IdealIncomeCard />
     </div>
   );
 }
