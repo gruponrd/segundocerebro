@@ -10,6 +10,8 @@ import { money } from "@/lib/planningTools";
 import { SurplusSparkline } from "@/overview-proposal/SurplusSparkline";
 import { FINANCE_TERMS } from "@/lib/financeCalculations";
 import { useFinanceStore } from "@/stores/financeStore";
+/* Cores dos cards do Fluxo (--analysis-*): antes vinham só com o resumo do mês, que saiu desta página. */
+import "@/components/monthly-cashflow-trend.css";
 import "@/styles/pages/flow.css";
 import "@/styles/pages/analysis.css";
 
