@@ -6,7 +6,7 @@ import { cashflowPeriod, extendCashflowMonths, mergeCashflowMonths } from "@/lib
 import { appendStatement, undoStatement, type StatementEntry } from "@/lib/statementImport";
 import { validateGoalPlan } from "@/lib/goalAllocation";
 import { appendInstallmentBatch, type InstallmentDraft } from "@/lib/installmentPlan";
-import { DEFAULT_DEBT_PLAN, normalizeDebtPlan, type DebtPlanSettings } from "@/lib/debtActionPlan";
+import { DEFAULT_DEBT_PLAN, normalizeDebtPlan, saoPauloPeriod, type DebtPlanSettings } from "@/lib/debtActionPlan";
 import { updateIncomeSourceValues, type IncomeSource } from "@/lib/incomeSources";
 import { groupCashflowIncome, validCashflowDate, replicateCashflowDate } from "@/lib/cashflowDates";
 import { normalizeCareerPlan, type CareerPlan } from "@/lib/careerTransition";
@@ -104,9 +104,9 @@ export interface FinanceStore {
   addCreditor: (name: string, totalDebt: number) => void;
   removeCreditor: (id: string) => void;
   updateCreditor: (id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid" | "interestRate" | "dueDate">>) => void;
-  addGoal: (title: string, targetAmount: number) => void;
+  addGoal: (title: string, targetAmount: number, plan?: Partial<Pick<Goal, "deadline" | "priority" | "image">>) => void;
   removeGoal: (id: string) => void;
-  updateGoal: (id: string, updates: Partial<Pick<Goal, "title" | "targetAmount" | "image">>) => void;
+  updateGoal: (id: string, updates: Partial<Pick<Goal, "title" | "targetAmount" | "image" | "deadline" | "priority">>) => void;
   updateBank: (bankId: BankId, updates: Partial<Pick<Bank, "name" | "limitTotal" | "status" | "color" | "glowClass" | "logoDataUrl" | "category" | "profile">>) => void;
   removeBank: (bankId: BankId) => void;
   addBank: (name: string, limitTotal: number, color: string, glowClass: string, logoDataUrl?: string, category?: Bank["category"], profile?: Bank["profile"]) => void;
@@ -654,12 +654,16 @@ function useFinanceStoreInternal(): FinanceStore {
   );
 
   const depositToGoal = useCallback((goalId: string, amount: number) => {
+    /* Cada depósito fica registrado no mês em que foi feito: o Consultor desconta da sobra o que já foi guardado. */
+    const period = saoPauloPeriod();
     setGoals((prev) =>
-      prev.map((g) =>
-        g.id === goalId
-          ? { ...g, savedAmount: Math.min(g.savedAmount + amount, g.targetAmount) }
-          : g
-      )
+      prev.map((g) => {
+        if (g.id !== goalId) return g;
+        const savedAmount = Math.min(g.savedAmount + amount, g.targetAmount);
+        const added = Math.round((savedAmount - g.savedAmount) * 100) / 100;
+        if (added <= 0) return g;
+        return { ...g, savedAmount, contributions: [...(g.contributions ?? []).slice(-59), { period, amount: added }] };
+      })
     );
   }, []);
 
@@ -764,13 +768,13 @@ function useFinanceStoreInternal(): FinanceStore {
     );
   }, []);
 
-  const addGoal = useCallback((title: string, targetAmount: number) => {
+  const addGoal = useCallback((title: string, targetAmount: number, plan: Partial<Pick<Goal, "deadline" | "priority" | "image">> = {}) => {
     const colors = ["265 80% 50%", "145 63% 42%", "45 100% 50%", "27 100% 50%", "200 80% 50%"];
     const emojis = ["🎯", "💰", "🌟", "🏆", "🚀"];
     const idx = goals.length % colors.length;
     setGoals((prev) => [
       ...prev,
-      { id: `g-${Date.now()}`, title, targetAmount, savedAmount: 0, image: emojis[idx], color: colors[idx] },
+      { id: `g-${Date.now()}`, title, targetAmount, savedAmount: 0, image: plan.image || emojis[idx], color: colors[idx], ...(plan.deadline ? { deadline: plan.deadline } : {}), ...(plan.priority ? { priority: plan.priority } : {}) },
     ]);
   }, [goals.length]);
 
@@ -778,7 +782,7 @@ function useFinanceStoreInternal(): FinanceStore {
     setGoals((prev) => prev.filter((g) => g.id !== id));
   }, []);
 
-  const updateGoal = useCallback((id: string, updates: Partial<Pick<Goal, "title" | "targetAmount" | "image">>) => {
+  const updateGoal = useCallback((id: string, updates: Partial<Pick<Goal, "title" | "targetAmount" | "image" | "deadline" | "priority">>) => {
     setGoals((prev) =>
       prev.map((g) => (g.id === id ? { ...g, ...updates } : g))
     );

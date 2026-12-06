@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeftRight, ArrowRight, Calculator, CreditCard, DollarSign, Gamepad2, LayoutDashboard, Link2, ReceiptText, Search, Sparkles, Target, TrendingDown, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Calculator, CreditCard, DollarSign, Gamepad2, LayoutDashboard, Link2, ReceiptText, Search, Sparkles, Target, TrendingDown, Wallet, type LucideIcon, Lightbulb } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useFinanceStore } from "@/stores/financeStore";
@@ -16,6 +16,7 @@ const PAGES = [
   { title: "Dívidas", detail: "Credores e quitação", route: "/cartoes/dividas", icon: TrendingDown },
   { title: "Cartões", detail: "Cartões, faturas e parcelas", route: "/cartoes", icon: Wallet },
   { title: "LifeGame", detail: "Sua jornada", route: "/lifegame", icon: Gamepad2 },
+  { title: "Consultor", detail: "O que fazer com a sobra do mês", route: "/planos/consultor", icon: Lightbulb },
   { title: "Desejos", detail: "Compras planejadas", route: "/planos/desejos", icon: Sparkles },
   { title: "Integrações", detail: "Telegram · bot · conectar conta", route: "/mais/integracoes", icon: Link2 },
 ];

@@ -26,6 +26,7 @@ const IntegracoesPage = lazy(() => import("./pages/Integracoes"));
 const CarreiraPage = lazy(() => import("./pages/Carreira"));
 const SimuladorPage = lazy(() => import("./pages/Simulador"));
 const GoalsPage = lazy(() => import("./pages/Goals"));
+const ConsultorPage = lazy(() => import("./pages/Consultor"));
 const RendaPage = lazy(() => import("./pages/Renda"));
 const DividaPage = lazy(() => import("./pages/Divida"));
 const CartoesNovoPage = lazy(() => import("./pages/CartoesNovo"));
@@ -127,6 +128,7 @@ function AppRoutes() {
             <Route path="/cartoes" element={<CartoesNovoPage />} />
             <Route path="/cartoes/dividas" element={<DividaPage />} />
             <Route path="/planos" element={<GoalsPage />} />
+            <Route path="/planos/consultor" element={<ConsultorPage />} />
             <Route path="/planos/desejos" element={<DesejosPage />} />
             <Route path="/planos/carreira" element={<CarreiraPage />} />
             <Route path="/planos/simulador" element={<SimuladorPage />} />

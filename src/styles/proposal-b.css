@@ -146,6 +146,9 @@
 .sb-insight-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: auto; padding: 8px 14px; border-radius: 999px; background: #fff; color: #0b1b4a; font-size: var(--text-xs); font-weight: 700; }
 .sb-insight-link:hover { background: rgb(255 255 255 / 0.9); }
 .sb-insight > p + .sb-insight-link { margin-top: var(--space-3); }
+.sb-insight p.sb-insight-lesson { margin-top: var(--space-2); font-size: var(--text-xs); color: rgb(255 255 255 / 0.72); }
+.sb-insight-lesson cite { font-style: italic; }
+.sb-insight strong { color: #fff; font-weight: 700; }
 
 
 .sb-donut-body { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: var(--space-5); align-items: center; margin-top: var(--space-3); flex: 1; }

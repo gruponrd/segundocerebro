@@ -68,6 +68,17 @@ export interface Goal {
   savedAmount: number;
   image: string;
   color: string;
+  /** Mês-limite (ano * 12 + mês de 0 a 11). Sem prazo quando ausente. */
+  deadline?: number;
+  /** Peso no Consultor. Objetivos antigos contam como "media". */
+  priority?: "alta" | "media" | "baixa";
+  /** Quanto foi guardado em cada mês, para o Consultor saber o que já saiu da sobra. */
+  contributions?: GoalContribution[];
+}
+
+export interface GoalContribution {
+  period: number;
+  amount: number;
 }
 
 export interface MonthlySnapshot {

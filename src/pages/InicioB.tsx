@@ -17,6 +17,8 @@ import { DashboardDisclosure } from "@/components/DashboardDisclosure";
 import { IncomeCoverage } from "@/components/IncomeCoverage";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { buildAdvisorPlan } from "@/lib/advisor";
+import { dayNumber, pickLesson } from "@/lib/advisorWisdom";
 
 /* Os gráficos (recharts) ficam fora do carregamento inicial: este cartão está no fim da página. */
 const AnnualSubscriptionsCard = lazy(() => import("@/components/AnnualSubscriptionsCard").then(module => ({ default: module.AnnualSubscriptionsCard })));
@@ -113,6 +115,10 @@ export default function InicioBPage() {
   });
   const activeSlice = hoverSlice !== null ? categories.list[hoverSlice] : null;
   const first = (displayName || "").trim().split(/\s+/)[0];
+  const advisor = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, safetyMargin: store.safetyMargin, monthIndex: store.selectedMonth }),
+    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.safetyMargin, store.selectedMonth]);
+  const advice = advisor?.allocations.slice(0, 2) ?? [];
+  const lesson = advisor ? pickLesson(advisor.tags, dayNumber()) : null;
 
   return (
     <div className="sb-home">
@@ -164,8 +170,11 @@ export default function InicioBPage() {
         <section className="sb-card sb-insight" aria-labelledby="sb-insight-title">
           <span className="sb-insight-icon" aria-hidden><Sparkles size={16} /></span>
           <h2 id="sb-insight-title">{negative ? `${month.month} fecha ${money(Math.abs(surplus))} no negativo` : `Sobram ${money(surplus)} em ${month.month.toLocaleLowerCase("pt-BR")}`}</h2>
-          <p>{health.hasRecords ? (health.tips[0] ?? "Seu indicador está estável. Continue acompanhando.") : "Lance sua renda e suas contas para receber dicas."}</p>
-          <Link to={negative ? "/lancamentos" : "/planos"} className="sb-insight-link">{negative ? "Revisar saídas do mês" : "Reforçar um objetivo"} <ArrowUpRight size={14} aria-hidden /></Link>
+          {!negative && advice.length > 0
+            ? <p><strong>Consultor:</strong> {advice.map(item => `${money(item.amount)} para ${item.name}`).join(" e ")}{(advisor?.allocations.length ?? 0) > advice.length ? ` e mais ${advisor!.allocations.length - advice.length}` : ""}.</p>
+            : <p>{health.hasRecords ? (health.tips[0] ?? "Seu indicador está estável. Continue acompanhando.") : "Lance sua renda e suas contas para receber dicas."}</p>}
+          {lesson && <p className="sb-insight-lesson">{lesson.idea} · <cite>{lesson.author ? lesson.book : "Princípio"}</cite></p>}
+          <Link to={negative ? "/lancamentos" : "/planos/consultor"} className="sb-insight-link">{negative ? "Revisar saídas do mês" : "Ver o plano do Consultor"} <ArrowUpRight size={14} aria-hidden /></Link>
         </section>
 
         {/* Saídas por categoria */}
