@@ -1,4 +1,5 @@
-import * as XLSX from "xlsx";
+/* A biblioteca de planilhas (cerca de 500 KB) só é baixada quando a pessoa exporta. */
+let XLSX: typeof import("xlsx");
 import { Download } from "lucide-react";
 import { useFinanceStore } from "@/stores/financeStore";
 import { toast } from "@/hooks/use-toast";
@@ -55,8 +56,9 @@ const MONTH_MAP: Record<string, number> = {
 export function ExportXlsxButton({ compact = false }: { compact?: boolean }) {
   const store = useFinanceStore();
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
+      XLSX = await import("xlsx");
       const wb = XLSX.utils.book_new();
       const now = new Date();
       const stamp = now.toLocaleString("pt-BR");

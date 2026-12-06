@@ -112,7 +112,8 @@ export default function CartoesNovoPage() {
   const selected = series.find(item => item.index === (picked ?? basePeriod)) ?? series[2];
   const previous = series.find(item => item.index === selected.index - 1);
   const change = previous && previous.value > 0 ? (selected.value - previous.value) / previous.value : null;
-  const peak = series.filter(item => item.index >= basePeriod).reduce((best, item) => item.value > best.value ? item : best, { ...periodOf(basePeriod), value: 0 });
+  /* Maior fatura depois do mês selecionado: nunca aponta para o próprio mês que já está na tela. */
+  const peak = series.filter(item => item.index > selected.index).reduce((best, item) => item.value > best.value ? item : best, { ...periodOf(selected.index + 1), value: 0 });
 
   const installments = useMemo(() => active.flatMap(bank => bank.installments
     .filter(item => installmentPeriods(item.dueDate)?.reference === selected.index)
@@ -244,7 +245,7 @@ export default function CartoesNovoPage() {
         </Link> : peak.value > 0 && <button type="button" className="cz-insight" onClick={() => setPicked(peak.index)}>
           <span>
             <strong>{money(peak.value)}</strong>
-            <small>Maior fatura dos próximos meses: {monthLabel(peak)}</small>
+            <small>Maior fatura depois de {MONTHS_LONG[selected.month - 1]}: {monthLabel(peak)}</small>
           </span>
           <ChevronRight size={18} aria-hidden />
         </button>}

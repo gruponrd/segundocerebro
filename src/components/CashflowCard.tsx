@@ -504,14 +504,14 @@ export function CashflowCard({
         </section>
 
         {/* LIVE — caixa real do mês */}
-        <section className="cashflow-live-summary mt-4 pt-4 border-t border-border/30" aria-label="Saldo Live">
+        <section className="cashflow-live-summary mt-4 pt-4 border-t border-border/30" aria-label="Saldo agora">
           <div className="flex items-center justify-center gap-2 mb-1">
             {!compactBalances && <span className="relative flex items-center">
               <span className="absolute w-2 h-2 rounded-full bg-expense/60 animate-ping" />
               <span className="w-2 h-2 rounded-full bg-expense" />
             </span>}
             <p className="text-xs text-muted-foreground  flex items-center gap-1">
-              {!compactBalances && <Radio className="w-3 h-3" />} {compactBalances ? "Saldo Live" : "Saldo Live (caixa real)"}
+              {!compactBalances && <Radio className="w-3 h-3" />} {compactBalances ? "Saldo agora" : "Saldo agora (caixa real)"}
             </p>
           </div>
           <AnimatedNumber
@@ -544,7 +544,7 @@ export function CashflowCard({
             Marcar uma conta como paga só consolida o valor (sai de “A pagar” para “Já pago”) — não altera o saldo.
           </p>}
         </section>
-        {compactBalances && <p className="cashflow-balance-note">Saldo Live = recebido menos todas as saídas previstas.</p>}
+        {compactBalances && <p className="cashflow-balance-note">Saldo agora = recebido menos todas as saídas previstas.</p>}
 
       </div>
 

@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import { TrendingUp, Info } from "lucide-react";
 import { unpaidCardSpendingForMonth } from "@/lib/financeCalculations";
+import { axisMoney } from "@/lib/chartFormat";
+import { money } from "@/lib/planningTools";
 
 const MONTH_MAP: Record<string, number> = {
   Janeiro: 0, Fevereiro: 1, Março: 2, Abril: 3, Maio: 4, Junho: 5,
@@ -94,7 +96,7 @@ export function DebtTrackingChart() {
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-foreground">
-              R$ {currentDebt.toLocaleString("pt-BR")}
+              {money(currentDebt)}
             </p>
             <p className="text-xs text-muted-foreground">
               Quitado: <span className="text-chart-2 font-semibold">{reductionPercent}%</span>
@@ -123,7 +125,9 @@ export function DebtTrackingChart() {
                 tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`}
+                allowDecimals={false}
+                width={52}
+                tickFormatter={axisMoney}
               />
               <Tooltip content={<DebtTooltip initialDebt={initialDebt} />} />
               <ReferenceLine
@@ -131,7 +135,7 @@ export function DebtTrackingChart() {
                 stroke="hsl(var(--chart-2))"
                 strokeDasharray="6 4"
                 opacity={0.5}
-                label={{ value: "Meta: Dívida Zero", position: "insideTopRight", fill: "hsl(var(--chart-2))", fontSize: 10 }}
+                label={{ value: "Meta: dívida zero", position: "insideTopRight", fill: "hsl(var(--chart-2))", fontSize: 10 }}
               />
               <Area
                 type="monotone"
@@ -157,15 +161,15 @@ export function DebtTrackingChart() {
         <div className="flex items-center justify-center gap-6 mt-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm" style={{ backgroundColor: "hsl(var(--chart-2))" }} />
-            <span>Quitação Acumulada</span>
+            <span>Quitação acumulada</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-3 h-3 rounded-sm bg-destructive/60" />
-            <span>Abatimento Mensal</span>
+            <span>Abatimento mensal</span>
           </div>
           <div className="flex items-center gap-1.5">
             <div className="w-6 h-0 border-t-2 border-dashed" style={{ borderColor: "hsl(var(--chart-2))" }} />
-            <span>Meta</span>
+            <span>Meta: dívida zero</span>
           </div>
         </div>
       </CardContent>
@@ -192,20 +196,20 @@ function DebtTooltip({ active, payload, label, initialDebt }: {
         return (
           <div key={i} className="flex items-center justify-between gap-4 text-xs">
             <span className="text-muted-foreground">
-              {isProgress ? "Total Quitado" : "Abatimento"}
+              {isProgress ? "Total quitado" : "Abatimento do mês"}
             </span>
             <span
               className="font-bold"
               style={{ color: isProgress ? "hsl(var(--chart-2))" : "hsl(var(--destructive))" }}
             >
-              R$ {entry.value?.toLocaleString("pt-BR")}
+              {money(entry.value ?? 0)}
             </span>
           </div>
         );
       })}
       <div className="flex items-center justify-between gap-4 text-xs mt-1 pt-1 border-t border-border">
         <span className="text-muted-foreground">Restante</span>
-        <span className="font-bold text-foreground">R$ {remaining.toLocaleString("pt-BR")}</span>
+        <span className="font-bold text-foreground">{money(remaining)}</span>
       </div>
     </div>
   );

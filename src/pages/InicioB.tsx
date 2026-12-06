@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, ChevronLeft, ChevronRight, CircleHelp, Sparkles } from "lucide-react";
 import { useFinanceStore } from "@/stores/financeStore";
@@ -15,9 +15,11 @@ import { cardColorFor } from "@/data/cardColors";
 import { GettingStarted } from "@/components/GettingStarted";
 import { DashboardDisclosure } from "@/components/DashboardDisclosure";
 import { IncomeCoverage } from "@/components/IncomeCoverage";
-import { AnnualSubscriptionsCard } from "@/components/AnnualSubscriptionsCard";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+
+/* Os gráficos (recharts) ficam fora do carregamento inicial: este cartão está no fim da página. */
+const AnnualSubscriptionsCard = lazy(() => import("@/components/AnnualSubscriptionsCard").then(module => ({ default: module.AnnualSubscriptionsCard })));
 
 /* Paleta categórica validada para fundo escuro (#0E1117): ordem fixa, nunca reciclada. */
 const CATEGORY_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef"];
@@ -238,7 +240,7 @@ export default function InicioBPage() {
       </div>
 
       <DashboardDisclosure title="Relatórios" description="Cobertura da renda e assinaturas anuais">
-        <div className="sc-stack"><IncomeCoverage /><AnnualSubscriptionsCard /></div>
+        <div className="sc-stack"><IncomeCoverage /><Suspense fallback={null}><AnnualSubscriptionsCard /></Suspense></div>
       </DashboardDisclosure>
       <p className="sb-footnote">Valores do mês {monthNumber(month.month).toString().padStart(2, "0")}/{month.year}. Previsões não são saldo no banco.</p>
     </div>

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { axisMoney } from "@/lib/chartFormat";
 import { useFinanceStore } from "@/stores/financeStore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Repeat, TrendingUp } from "lucide-react";
@@ -118,7 +119,7 @@ export function AnnualSubscriptionsCard() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 0 }}>
                   <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11}
-                    tickFormatter={(v) => `R$${(v / 1000).toFixed(1)}k`} />
+                    allowDecimals={false} tickFormatter={(v: number) => `R$ ${axisMoney(v)}`} />
                   <YAxis type="category" dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={11} width={110} />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 12, fontSize: 12 }}

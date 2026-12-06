@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { money } from "@/lib/planningTools";
 import { INCOME_MONTHS } from "@/lib/annualIncome";
+import { axisMoney, niceAxisMax } from "@/lib/chartFormat";
 
 interface AnnualIncomeChartProps {
   received: number[];
@@ -26,7 +27,8 @@ export function AnnualIncomeChart({ received, target, year }: AnnualIncomeChartP
   const percentage = target > 0 ? Math.round(total / target * 100) : null;
   const hasEntries = data.some(point => point.acumulado !== null);
   const chartMin = Math.min(0, ...data.map(point => point.acumulado ?? 0));
-  const chartMax = Math.max(1, target, ...data.map(point => point.acumulado ?? 0));
+  /* Sem valores, uma escala de mil evita rótulos como 0,3 e 0,6. */
+  const chartMax = Math.max(1000, target, ...data.map(point => point.acumulado ?? 0));
   return (
     <section aria-labelledby="income-evolution-title" className="overflow-hidden rounded-xl border border-border bg-background/50 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -51,7 +53,7 @@ export function AnnualIncomeChart({ received, target, year }: AnnualIncomeChartP
         <ResponsiveContainer width="100%" height="100%"><BarChart data={data} margin={{top: 8, right: 4, left: -14, bottom: 0}}>
           <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 5" />
           <XAxis dataKey="month" tickLine={false} axisLine={false} tick={{fontSize: 11, fill: "hsl(var(--muted-foreground))"}} interval="preserveStartEnd" />
-          <YAxis domain={[chartMin, chartMax * 1.1]} width={58} tickLine={false} axisLine={false} tick={{fontSize: 10, fill: "hsl(var(--muted-foreground))"}} tickFormatter={value => new Intl.NumberFormat("pt-BR", {notation: "compact", maximumFractionDigits: 1}).format(value)} />
+          <YAxis domain={[chartMin, niceAxisMax(chartMax * 1.05)]} width={58} tickLine={false} axisLine={false} tick={{fontSize: 10, fill: "hsl(var(--muted-foreground))"}} allowDecimals={false} tickFormatter={axisMoney} />
           <Tooltip cursor={{fill:"hsl(var(--secondary) / 0.5)"}} contentStyle={{background:"hsl(var(--card))", border:"1px solid hsl(var(--border))", borderRadius:12, color:"hsl(var(--foreground))"}} formatter={(value: number) => [money(value), "Recebido acumulado"]} labelFormatter={(_, payload) => payload?.[0]?.payload?.fullMonth ?? ""} />
           {target > 0 && <ReferenceLine y={target} stroke="hsl(var(--primary))" strokeDasharray="5 4" />}
           <Bar dataKey="acumulado" fill="hsl(var(--income))" maxBarSize={34} radius={[4, 4, 0, 0]} isAnimationActive={false} />

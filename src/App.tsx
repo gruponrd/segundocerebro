@@ -10,7 +10,6 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { WorkspaceLoading } from "@/components/WorkspaceLoading";
 import { AppShell } from "@/components/AppShell";
-import InicioPage from "@/pages/Inicio";
 import InicioBPage from "@/pages/InicioB";
 import { useProposal } from "@/app/proposal";
 import { LEGACY_ROUTES } from "@/app/navigation";
@@ -30,6 +29,8 @@ const GoalsPage = lazy(() => import("./pages/Goals"));
 const RendaPage = lazy(() => import("./pages/Renda"));
 const DividaPage = lazy(() => import("./pages/Divida"));
 const CartoesNovoPage = lazy(() => import("./pages/CartoesNovo"));
+/* Início da proposta A: só aparece na prévia de design. */
+const InicioPage = lazy(() => import("./pages/Inicio"));
 const AnalysisPreview = lazy(() => import("./pages/analysis-preview/AnalysisPreview"));
 const LifeGamePage = lazy(() => import("./pages/LifeGame"));
 const LifeGameMissions = lazy(() => import("./pages/lifegame/LifeGameMissions"));
