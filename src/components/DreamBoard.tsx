@@ -166,9 +166,9 @@ export function DreamBoard() {
 
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <span className="text-xl">✨</span>
-          <h3 className="text-sm font-medium text-muted-foreground">
-            Dream Board
+          <span className="text-xl" aria-hidden>✨</span>
+          <h3 className="text-sm font-semibold text-foreground">
+            Mural dos objetivos
           </h3>
         </div>
         <div className="flex items-center gap-2">
@@ -184,13 +184,13 @@ export function DreamBoard() {
             onClick={() => setShowUrlInput(!showUrlInput)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-secondary/50 hover:bg-secondary text-muted-foreground hover:text-foreground text-xs font-medium transition-colors"
           >
-            <Link className="w-3.5 h-3.5" /> URL
+            <Link className="w-3.5 h-3.5" /> Link
           </button>
           <button
             onClick={() => inputRef.current?.click()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary text-xs font-medium transition-colors"
           >
-            <ImagePlus className="w-3.5 h-3.5" /> Upload
+            <ImagePlus className="w-3.5 h-3.5" /> Enviar foto
           </button>
         </div>
         <input
@@ -233,9 +233,9 @@ export function DreamBoard() {
             <ImagePlus className="w-6 h-6 text-primary" />
           </div>
           <div className="text-center">
-            <p className="text-sm font-medium text-foreground">Monte seu Dream Board</p>
+            <p className="text-sm font-medium text-foreground">Monte seu mural</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Arraste imagens, cole links ou faça upload
+              Imagens que lembram por que você está guardando: arraste, cole um link ou envie uma foto
             </p>
           </div>
         </button>
@@ -285,7 +285,7 @@ export function DreamBoard() {
           {previewImg && (
             <img
               src={previewImg}
-              alt="Dream Board"
+              alt="Imagem do mural dos objetivos"
               className="w-full h-auto rounded-lg max-h-[80vh] object-contain"
             />
           )}

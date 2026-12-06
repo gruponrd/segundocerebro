@@ -172,8 +172,18 @@
 .flow-item-value { min-width: 0; flex: 0 0 auto; max-width: 35%; text-align: right; font-size: 12px; overflow-wrap: anywhere; }
 .flow-item-menu { display: grid; place-items: center; width: 38px; height: 44px; border-radius: 6px; color: hsl(var(--muted-foreground)); }
 .flow-item-menu:hover, .flow-item-menu[data-state="open"] { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
-.flow-ledger-cards { padding-top: 16px; }
-.flow-ledger-cards > div { margin-bottom: 0; background: var(--flow-raised); border-color: var(--flow-rule); }
+.flow-ledger-cards { margin-top: 16px; border: 1px solid var(--flow-rule); border-radius: 12px; background: var(--flow-raised); }
+.flow-ledger-cards > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.flow-ledger-cards > summary::-webkit-details-marker { display: none; }
+.flow-ledger-cards-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
+.flow-ledger-cards-title small { display: block; font-size: 12px; font-weight: 450; color: var(--flow-muted); overflow-wrap: anywhere; }
+.flow-ledger-cards-more { flex: none; font-size: 12px; color: var(--flow-muted); }
+.flow-ledger-cards-more::after { content: " ▾"; }
+.flow-ledger-cards[open] .flow-ledger-cards-more::after { content: " ▴"; }
+.flow-ledger-cards > div { margin: 0 10px 10px; background: transparent; border-color: var(--flow-rule); }
+/* O resumo já mostra o total e o que falta pagar: o cabeçalho interno da Central repetiria. */
+.flow-ledger-cards > div > div:first-child { display: none; }
+.flow-ledger-cards-link { display: inline-block; margin: 0 14px 12px; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .flow-ledger-empty, .flow-entry-note { color: var(--flow-muted); font-size: 13px; line-height: 1.55; }
 
 .flow-quick-entry { background: var(--flow-raised); }

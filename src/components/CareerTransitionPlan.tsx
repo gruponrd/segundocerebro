@@ -9,7 +9,8 @@ import { money } from "@/lib/planningTools";
 
 type Draft = Record<keyof CareerPlan, string>;
 const draftOf = (p: CareerPlan): Draft => Object.fromEntries(Object.entries(p).map(([key, value]) => [key, String(value).replace(".", ",")])) as Draft;
-const fields: { key: keyof CareerPlan; label: string; help: string; max?: number; integer?: boolean }[] = [
+type Field = { key: keyof CareerPlan; label: string; help: string; max?: number; integer?: boolean };
+const fields: Field[] = [
   { key: "savings", label: "Quanto tenho guardado hoje", help: "Reserva disponível para essa transição, sem incluir dinheiro comprometido." },
   { key: "severance", label: "Rescisão líquida estimada (opcional)", help: "Valor que espera receber uma única vez no mês da saída. Não inclua aqui um valor que já esteja na reserva nem parcelas do seguro-desemprego. Se não souber, informe zero." },
   { key: "currentIncome", label: "Renda líquida mensal enquanto trabalho", help: "Total que espera receber por mês enquanto continuar no trabalho." },
@@ -21,6 +22,11 @@ const fields: { key: keyof CareerPlan; label: string; help: string; max?: number
   { key: "insuranceInstallments", label: "Número de parcelas do seguro", help: "Somente para a comparação hipotética, sujeito à confirmação.", max: 5, integer: true },
   { key: "insuranceDelay", label: "Meses até começar o seguro", help: "Zero significa no mês da saída. O primeiro pagamento pode demorar.", max: 12, integer: true },
 ];
+/* O seguro-desemprego é uma comparação opcional: seus campos ficam recolhidos. */
+const insuranceKeys: (keyof CareerPlan)[] = ["insuranceAmount", "insuranceInstallments", "insuranceDelay"];
+const mainFields = fields.filter(field => !insuranceKeys.includes(field.key));
+const insuranceFields = fields.filter(field => insuranceKeys.includes(field.key));
+
 function parseDraft(draft: Draft): CareerPlan | null {
   const result = {} as CareerPlan;
   for (const field of fields) {
@@ -52,6 +58,10 @@ function TransitionDashboard({ plan, result }: { plan: CareerPlan; result: Retur
       <details className="mt-4 border-t border-border pt-3 text-sm"><summary className="cursor-pointer font-medium">Ver composição mês a mês</summary><div className="mt-3 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-xs"><thead className="text-muted-foreground"><tr><th className="pb-2 font-medium">Mês</th><th className="pb-2 font-medium">Renda</th><th className="pb-2 font-medium">Rescisão</th><th className="pb-2 font-medium">Despesas</th><th className="pb-2 font-medium">Parcelas</th><th className="pb-2 text-right font-medium">Reserva final</th></tr></thead><tbody>{result.first.timeline.map(month => <tr key={month.period} className="border-t border-border/60"><td className="py-2 capitalize">{careerPeriodLabel(month.period)}</td><td>{money(month.income)}</td><td>{money(month.severance)}</td><td>{money(month.expenses)}</td><td>{money(month.installments)}</td><td className="text-right font-medium">{money(month.balance)}</td></tr>)}</tbody></table></div></details>
     </div>}
   </div>;
+}
+
+function FieldInput({ field, draft, setDraft }: { field: Field; draft: Draft; setDraft: React.Dispatch<React.SetStateAction<Draft>> }) {
+  return <label className="block text-sm font-medium">{field.label}<Input className="mt-1" inputMode={field.integer ? "numeric" : "decimal"} value={draft[field.key]} onChange={e => setDraft(current => ({ ...current, [field.key]: e.target.value }))} /><span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">{field.help}</span></label>;
 }
 
 export function CareerTransitionPlan() {
@@ -87,12 +97,18 @@ export function CareerTransitionPlan() {
       {isDirty && <p className="text-xs text-primary">Há alterações não salvas. Salve para atualizar a projeção.</p>}
     </div>}
     {plan && base && <TransitionDashboard plan={plan} result={base} />}
-    <div className="card-inset rounded-xl bg-secondary/40 p-4 text-sm space-y-2"><p className="font-semibold">Como calculamos</p><p className="text-muted-foreground">Simulamos uma saída no início de cada mês, a partir do próximo, e verificamos se a reserva fica acima do mínimo durante os 12 meses seguintes. Antes da saída, usamos a renda informada; depois, a renda da nova atividade. A rescisão informada entra uma vez no mês da saída. As parcelas de cartões e empréstimos usam o mês de referência do Fluxo de Caixa.</p><p className="text-muted-foreground">A rescisão e a data de pagamento são estimativas informadas por você. A simulação não calcula automaticamente rescisão, FGTS, juros futuros nem dívidas sem parcelas cadastradas. Não soma valores já guardados em outras metas. Revise as despesas, parcelas e renda prevista antes de decidir.</p></div>
+    {!plan && <p className="rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm">Preencha os valores abaixo e toque em <strong>Salvar e calcular</strong> para ver o primeiro mês em que dá para sair mantendo a reserva que você escolher.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Informações para a projeção</h3><Button type="button" variant="outline" size="sm" onClick={fillFromFlow} disabled={!store.cloudReady}>Usar valores de {store.currentCashflow.month}</Button></div>
-    <p className="text-xs text-muted-foreground">O botão preenche renda e despesas manuais do mês selecionado no Fluxo. Confira os valores e evite duplicar parcelas de cartão; nada é salvo até você confirmar.</p>
-    <div className="grid gap-4 md:grid-cols-2">{fields.map(field => <label key={field.key} className="block text-sm font-medium">{field.label}<Input className="mt-1" inputMode={field.integer ? "numeric" : "decimal"} value={draft[field.key]} onChange={e => setDraft(current => ({ ...current, [field.key]: e.target.value }))} /><span className="mt-1 block text-xs font-normal leading-relaxed text-muted-foreground">{field.help}</span></label>)}</div>
-    <div className="rounded-xl border border-border p-4 text-sm leading-relaxed"><p className="font-semibold">Seguro-desemprego: cenário separado</p><p className="mt-1 text-muted-foreground">Em regra, o benefício exige dispensa sem justa causa e outros requisitos; um pedido de demissão não deve ser tratado como direito ao seguro. Nova renda ou emprego também podem afetar a elegibilidade. Confirme sua situação antes de considerar a hipótese.</p><a href="https://www.gov.br/pt-br/servicos/solicitar-o-seguro-desemprego" target="_blank" rel="noreferrer" className="mt-2 inline-block text-primary underline underline-offset-4">Consultar regras oficiais do seguro-desemprego</a></div>
+    <p className="text-xs text-muted-foreground">O botão traz a renda e as despesas manuais do mês no Fluxo, sem as parcelas de cartão. Nada é salvo até você confirmar.</p>
+    <div className="grid gap-4 md:grid-cols-2">{mainFields.map(field => <FieldInput key={field.key} field={field} draft={draft} setDraft={setDraft} />)}</div>
+    <details className="rounded-xl border border-border p-4 text-sm leading-relaxed">
+      <summary className="cursor-pointer font-semibold">Seguro-desemprego (opcional, cenário separado)</summary>
+      <p className="mt-2 text-muted-foreground">Em regra, o benefício exige dispensa sem justa causa e outros requisitos; um pedido de demissão não deve ser tratado como direito ao seguro. Nova renda ou emprego também podem afetar a elegibilidade. Confirme sua situação antes de considerar a hipótese.</p>
+      <a href="https://www.gov.br/pt-br/servicos/solicitar-o-seguro-desemprego" target="_blank" rel="noreferrer" className="mt-2 inline-block text-primary underline underline-offset-4">Consultar regras oficiais do seguro-desemprego</a>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">{insuranceFields.map(field => <FieldInput key={field.key} field={field} draft={draft} setDraft={setDraft} />)}</div>
+    </details>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <Button onClick={save} disabled={!store.cloudReady || store.syncStatus === "conflict" || store.localRecoveryAvailable} className="gap-2">Salvar e calcular <ArrowRight className="h-4 w-4" /></Button>
+    <details className="rounded-xl bg-secondary/40 p-4 text-sm"><summary className="cursor-pointer font-semibold">Como calculamos</summary><div className="mt-2 space-y-2"><p className="text-muted-foreground">Simulamos uma saída no início de cada mês, a partir do próximo, e verificamos se a reserva fica acima do mínimo durante os 12 meses seguintes. Antes da saída, usamos a renda informada; depois, a renda da nova atividade. A rescisão informada entra uma vez no mês da saída. As parcelas de cartões e empréstimos usam o mês de referência do Fluxo de Caixa.</p><p className="text-muted-foreground">A rescisão e a data de pagamento são estimativas informadas por você. A simulação não calcula automaticamente rescisão, FGTS, juros futuros nem dívidas sem parcelas cadastradas. Não soma valores já guardados em outras metas. Revise as despesas, parcelas e renda prevista antes de decidir.</p></div></details>
   </section>;
 }

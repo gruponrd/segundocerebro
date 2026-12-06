@@ -7,12 +7,6 @@ import "./monthly-cashflow-trend.css";
 
 const monthsShort = new Intl.DateTimeFormat("pt-BR", { month: "short" });
 const unit = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
-const paymentStatus = [
-  { key: "received", label: "Recebido" },
-  { key: "receivable", label: "A receber" },
-  { key: "paid", label: "Já pago" },
-  { key: "payable", label: "A pagar" },
-] as const;
 type Totals = NonNullable<ReturnType<typeof cashflowMonthSummary>["totals"]>;
 const series = [
   { key: "received", label: "Recebido", value: (totals: Totals) => totals.status.received },
@@ -69,24 +63,6 @@ function Trend({ points, selected, onSelect }: {
       </div>
     </div>
   </div>;
-}
-
-export function CashflowMonthStatus({ totals, showLive = false }: {
-  totals: ReturnType<typeof cashflowMonthSummary>["totals"];
-  showLive?: boolean;
-}) {
-  return (
-    <div className="analysis-status">
-      <h3>Situação do mês</h3>
-      <dl>
-        {paymentStatus.map(item => <div className={item.key} key={item.key}>
-          <dt>{!showLive && <i aria-hidden="true" />}{item.label}</dt><dd>{totals ? money(totals.status[item.key]) : "—"}</dd>
-        </div>)}
-        {showLive && totals && <div className="analysis-live"><dt>Saldo Live <small>Recebido menos as saídas previstas</small></dt>
-          <dd>{money(Math.round((totals.status.received - totals.cost) * 100) / 100)}</dd></div>}
-      </dl>
-    </div>
-  );
 }
 
 export function MonthlyCashflowTrend({ months, banks, selected, onSelect }: {

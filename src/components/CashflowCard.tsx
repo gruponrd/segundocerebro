@@ -15,7 +15,8 @@ import { unpaidCardSpendingForMonth } from "@/lib/financeCalculations";
 import { CashflowDateInput } from "@/components/CashflowDateInput";
 import { CashflowCategoryIcon } from "@/components/CashflowCategoryIcon";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { monthNumber } from "@/lib/planningTools";
+import { money, monthNumber } from "@/lib/planningTools";
+import { Link } from "react-router-dom";
 
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -446,7 +447,16 @@ export function CashflowCard({
       </div>
       {incomeList}
       <div className="flow-ledger-group">{expenseList}</div>
-      <div className="flow-ledger-cards"><CardFlowHub ledger /></div>
+      {/* Parcelas do mês resumidas numa linha; o detalhe por cartão (com a confirmação de pagamento) abre ao tocar. */}
+      <details className="flow-ledger-cards">
+        <summary>
+          <CreditCard aria-hidden className="h-4 w-4 shrink-0 text-expense" />
+          <span className="flow-ledger-cards-title">Parcelas de cartão <small>{money(cardExpensesForMonth)} no mês · falta pagar {money(unpaidCardSpendingForMonth(banks, monthNumber(cashflow.month), cashflow.year))}</small></span>
+          <span className="flow-ledger-cards-more">Ver por cartão</span>
+        </summary>
+        <CardFlowHub ledger />
+        <Link to="/cartoes" className="flow-ledger-cards-link">Abrir Cartões</Link>
+      </details>
     </section>;
   }
 

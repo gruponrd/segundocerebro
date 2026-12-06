@@ -44,7 +44,7 @@
 .analysis-page .cost { --series: hsl(var(--expense)); }
 .analysis-totals {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 2fr);
   gap: 8px;
   margin-bottom: 14px;
 }
@@ -75,6 +75,12 @@
 .analysis-income-breakdown dt { color: var(--analysis-secondary); font-size: 11px; font-weight: 500; }
 .analysis-income-breakdown dd { margin-top: 2px; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
 .analysis-income-breakdown > div:first-child dd { color: hsl(var(--income)); }
+.analysis-outflow .analysis-income-breakdown > div:first-child dd { color: inherit; }
+.analysis-outflow .analysis-income-breakdown > div:last-child dd { color: hsl(var(--expense)); }
+.analysis-live-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--analysis-rule); }
+.analysis-live-line dt { font-size: 13px; font-weight: 620; color: var(--analysis-ink); }
+.analysis-live-line dt small { display: block; font-size: 11.5px; font-weight: 450; color: var(--analysis-secondary); }
+.analysis-live-line dd { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .analysis-page :is(strong, dd) { font-variant-numeric: tabular-nums; }
 .analysis-note { display: flex; align-items: flex-start; gap: 7px; color: var(--analysis-secondary); font-size: 12px; line-height: 1.55; margin-top: 16px; }
 .analysis-note svg, .analysis-totals svg { flex: none; }
@@ -161,8 +167,7 @@
 }
 @container (max-width: 690px) {
   .analysis-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .analysis-totals > .cost { grid-area: 1 / 2; }
-  .analysis-income { grid-column: 1 / -1; }
+  .analysis-totals > .analysis-balance, .analysis-income { grid-column: 1 / -1; }
 }
 @container (max-width: 480px) {
   .analysis-title { margin-block: 18px; }

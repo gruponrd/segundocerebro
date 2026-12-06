@@ -4,7 +4,6 @@ import { CashflowEntries, SmartEntryPanel } from "@/components/CashflowWorkspace
 import { CashflowDueDates } from "@/components/CashflowDueDates";
 import { NextPaymentCard } from "@/components/NextPaymentCard";
 import { PeriodPicker } from "@/components/PeriodPicker";
-import { CashflowMonthStatus } from "@/components/MonthlyCashflowTrend";
 import { cashflowMonthSummary } from "@/lib/cashflowMonthSummary";
 import { INSTALLMENT_CLOSING_DAY } from "@/lib/installmentDates";
 import { money } from "@/lib/planningTools";
@@ -20,6 +19,7 @@ export default function AnalysisPreview() {
   const { totals, invalid } = cashflowMonthSummary(month, banks);
   const balance = totals ? Math.round((totals.income - totals.cost) * 100) / 100 : null;
   const balanceTone = balance === null || balance === 0 ? undefined : balance > 0 ? "text-income" : "text-expense";
+  const liveBalance = totals ? Math.round((totals.status.received - totals.cost) * 100) / 100 : null;
   return <div className="analysis-page">
     <div className="analysis-title">
       <h2 className="sr-only">Fluxo do mês</h2>
@@ -48,10 +48,22 @@ export default function AnalysisPreview() {
           </div>
         </dl>
       </div>
-      <dl className="analysis-metric cost">
-        <dt><ArrowUpRight size={15} aria-hidden="true" />{FINANCE_TERMS.monthOutflow.label}</dt>
-        <dd>{totals ? money(totals.cost) : "—"}</dd>
-      </dl>
+      <div className="cost analysis-income analysis-outflow">
+        <dl className="analysis-metric">
+          <dt><ArrowUpRight size={15} aria-hidden="true" />{FINANCE_TERMS.monthOutflow.label}</dt>
+          <dd>{totals ? money(totals.cost) : "—"}</dd>
+        </dl>
+        <dl className="analysis-income-breakdown" aria-label="Pagamentos do mês">
+          <div>
+            <dt>Já pago</dt>
+            <dd>{totals ? money(totals.status.paid) : "—"}</dd>
+          </div>
+          <div>
+            <dt>Falta pagar</dt>
+            <dd>{totals ? money(totals.status.payable) : "—"}</dd>
+          </div>
+        </dl>
+      </div>
     </div>
     <Link className="analysis-dues-jump" to={{ hash: "#vencimentos" }}>
       Ir para vencimentos e atrasos <ArrowDownLeft size={15} aria-hidden="true" />
@@ -60,7 +72,10 @@ export default function AnalysisPreview() {
       <section className="analysis-chart-panel analysis-cashflow-trend" aria-labelledby="cashflow-trend-title">
         <h2 id="cashflow-trend-title">Entradas, saídas e saldo</h2>
         {month && <SurplusSparkline key={`${month.month}-${month.year}`} month={month} months={cashflowMonths} banks={banks} />}
-        <CashflowMonthStatus totals={totals} showLive />
+        {liveBalance !== null && <dl className="analysis-live-line">
+          <dt>Saldo agora <small>o que já entrou menos todas as saídas do mês</small></dt>
+          <dd className={liveBalance < 0 ? "text-expense" : liveBalance > 0 ? "text-income" : undefined}>{money(liveBalance)}</dd>
+        </dl>}
         <p className="analysis-note"><Wallet size={14} aria-hidden="true" />
           <span>{!!totals?.cards && `As saídas já incluem ${money(totals.cards)} em parcelas. `}{`Parcelas que vencem até o dia ${INSTALLMENT_CLOSING_DAY} contam no mês anterior.`}</span>
         </p>

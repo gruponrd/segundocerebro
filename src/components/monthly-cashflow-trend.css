@@ -82,22 +82,12 @@
 .analysis-trend-totals dt i { display: inline-block; width: 12px; margin-inline-end: 5px; vertical-align: .2em; border-top: 2px var(--legend-line, solid) var(--series); }
 .analysis-trend-totals dd { color: var(--series); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
-.analysis-status { border-top: 1px solid var(--analysis-rule); padding-top: 12px; }
-.analysis-status h3 { font-size: 13px; font-weight: 650; margin-bottom: 8px; }
-.analysis-status dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
-.analysis-status dt { font-size: 12px; color: var(--analysis-secondary); }
-.analysis-status dt i { display: inline-block; width: 12px; margin-right: 5px; vertical-align: .2em; border-top: 2px var(--legend-line, solid) var(--series); }
-.analysis-status dd { font-size: 14px; font-weight: 620; overflow-wrap: anywhere; }
-.analysis-live { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--analysis-rule); padding-top: 9px; }
-.analysis-live dt { color: var(--analysis-ink); }
-.analysis-live small { display: block; font-size: 11px; color: var(--analysis-secondary); }
 
 .cl-monthly-trend { margin-top: 14px; padding: 18px 22px; }
 .analysis-chart-panel button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
 
 @container (max-width: 480px) {
   .analysis-months button { font-size: 11px; }
-  .analysis-status dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 760px) {

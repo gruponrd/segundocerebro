@@ -41,7 +41,8 @@ it("mostra recebidos e pendentes no card de receitas do período selecionado", (
   expect(receiptAmount("Falta receber")).toBe(money(1800));
   const trend = within(screen.getByRole("region", { name: "Entradas, saídas e saldo" }));
   expect(trend.getByRole("img", { name: /três meses anteriores/ })).toBeInTheDocument();
-  expect(trend.getByText("Saldo Live")).toBeInTheDocument();
+  expect(trend.getByText("Saldo agora")).toBeInTheDocument();
+  expect(screen.queryByText("Situação do mês")).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Próximo mês" }));
   expect(receiptAmount("Já recebido")).toBe(money(1900));

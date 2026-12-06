@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import type { Bank, CashflowMonth, Installment } from "@/data/financialData";
 import { money } from "@/lib/planningTools";
 import { CashflowCard } from "./CashflowCard";
@@ -49,7 +50,7 @@ it("mostra o total e o saldo em aberto de cada grupo e atualiza após confirmar 
     onPrev: vi.fn(), onNext: vi.fn(), onTogglePaid: vi.fn(), onAddItem: vi.fn(), onRemoveItem: vi.fn(),
     onUpdateItem: vi.fn(), onSetFixed: vi.fn(), onReplicateFixed: vi.fn(),
   };
-  const page = render(<CashflowCard {...props} />);
+  const page = render(<CashflowCard {...props} />, { wrapper: MemoryRouter });
   expectTotals("Valores de saídas diretas", 850, 350);
   expectTotals("Valores da Central de Cartões", 1000, 500);
   expectTotals("Valores de Cartão quitado", 500, 0);
