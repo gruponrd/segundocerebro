@@ -105,10 +105,16 @@ export default function ConsultorPage() {
   return (
     <div className="page-container cs-page">
       <PageHeader title="Consultor" description="O que fazer com a sobra do mês, pensando no que vem pela frente." actions={
+        <div className="cs-head-controls">
+        <div className="cs-modes" role="group" aria-label="Modo do consultor">
+          <button type="button" aria-pressed={!dabasir} onClick={() => setAdvisorMode("padrao")}>Padrão</button>
+          <button type="button" aria-pressed={dabasir} onClick={() => setAdvisorMode("dabasir")}>Dabasir</button>
+        </div>
         <div className="cs-period" role="group" aria-label="Mês analisado">
           <button type="button" aria-label="Mês anterior" disabled={store.selectedMonth <= 0} onClick={() => selectMonth(store.selectedMonth - 1)}><ChevronLeft size={16} aria-hidden /></button>
           <span>{month.month} {month.year}</span>
           <button type="button" aria-label="Próximo mês" disabled={store.selectedMonth >= store.cashflowMonths.length - 1} onClick={() => selectMonth(store.selectedMonth + 1)}><ChevronRight size={16} aria-hidden /></button>
+        </div>
         </div>
       } />
 
@@ -129,10 +135,6 @@ export default function ConsultorPage() {
           <section className="sc-panel" aria-labelledby="cs-plan-title">
             <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>{dabasir ? "O décimo, os dois décimos dos credores e o que sobrar guardado, como Dabasir fazia. Cada item diz o porquê." : "Em ordem de prioridade. Cada item diz o porquê."}</p></div></div>
             <div className="cs-mode">
-              <div className="cs-segment" role="group" aria-label="Forma de dividir a sobra">
-                <button type="button" aria-pressed={!dabasir} onClick={() => setAdvisorMode("padrao")}>Padrão</button>
-                <button type="button" aria-pressed={dabasir} onClick={() => setAdvisorMode("dabasir")}>Modo Dabasir</button>
-              </div>
               <p className="sc-note">{dabasir
                 ? `Como nas placas de argila de Dabasir: 10% da renda (${money(tenth)}) guardados antes de tudo, até 20% (${money(Math.round(plan.income * 20) / 100)}) para os credores, divididos na proporção de cada dívida, e o que passar disso também é guardado.`
                 : "Põe cada real onde ele rende mais: juros altos primeiro, depois reserva e prazos."}</p>
