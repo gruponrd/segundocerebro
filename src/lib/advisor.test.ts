@@ -82,6 +82,48 @@ describe("Consultor", () => {
     expect(result.tags[0]).toBe("aperto");
   });
 
+  describe("modo Dabasir", () => {
+    const dabasir = (goals: Goal[], creditors: Creditor[] = []) => buildAdvisorPlan({ months, banks: [], creditors, goals, monthIndex: 0, mode: "dabasir", now })!;
+    const debts: Creditor[] = [
+      { id: "a", name: "Alemão", totalDebt: 2600, amountPaid: 0, interestRate: 10 },
+      { id: "c", name: "Cartão", totalDebt: 1000, amountPaid: 0, interestRate: 3 },
+    ];
+
+    it("guarda o décimo primeiro e divide o resto entre os credores na proporção de cada dívida", () => {
+      const result = dabasir([reserve], debts);
+      expect(result.mode).toBe("dabasir");
+      expect(result.allocations.map(item => [item.name, item.amount, item.step])).toEqual([
+        ["Reserva de emergência", 600, "decimo"],
+        ["Alemão", 1733.34, "credores"],
+        ["Cartão", 666.66, "credores"],
+      ]);
+      expect(result.unallocated).toBe(0);
+      expect(result.allocations[2].reason).toContain("28% das suas dívidas");
+    });
+
+    it("o que já foi guardado no mês conta para o décimo", () => {
+      const result = dabasir([reserve, goal("m", "Mudança", 6000, 400, { contributions: [{ period: DEC, amount: 400 }] })], debts);
+      expect(result.free).toBe(2600);
+      expect(result.allocations[0]).toMatchObject({ targetId: "r", amount: 200, step: "decimo" });
+      expect(result.allocations.filter(item => item.step === "credores").reduce((sum, item) => sum + item.amount, 0)).toBeCloseTo(2400, 2);
+    });
+
+    it("quitadas as dívidas, a sobra segue a ordem padrão em linha própria", () => {
+      const result = dabasir([reserve], [{ id: "p", name: "Parcela pequena", totalDebt: 500, amountPaid: 0, interestRate: 2 }]);
+      expect(result.allocations.map(item => [item.name, item.amount, item.step])).toEqual([
+        ["Reserva de emergência", 600, "decimo"],
+        ["Parcela pequena", 500, "credores"],
+        ["Reserva de emergência", 1900, "reserva-completa"],
+      ]);
+      expect(result.debts[0].finishPeriod).toBe(DEC);
+    });
+
+    it("sobra menor que o décimo vai toda para guardar", () => {
+      const result = buildAdvisorPlan({ months: [month("Dezembro", 2026, 6000, 5700)], banks: [], creditors: debts, goals: [reserve], monthIndex: 0, mode: "dabasir", now })!;
+      expect(result.allocations).toEqual([expect.objectContaining({ targetId: "r", amount: 300, step: "decimo" })]);
+    });
+  });
+
   it("reconhece a reserva pelo nome e formata meses", () => {
     expect(isReserveGoal({ title: "Colchão de segurança" })).toBe(true);
     expect(isReserveGoal({ title: "Mudança" })).toBe(false);

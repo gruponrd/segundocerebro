@@ -17,10 +17,19 @@ import { averageMonthOutflow, forecastSurplus, monthIncome } from "@/lib/finance
  *  6. reserva completa: 3 meses de gastos;
  *  7. o restante vai para os objetivos, por prioridade e prazo;
  *  8. dívidas baratas (abaixo de 1% ao mês).
+ *
+ * Modo Dabasir (O Homem Mais Rico da Babilônia), escolhido pela pessoa:
+ *  1. o décimo: 10% da renda do mês vão para guardar antes de tudo (reserva, depois objetivos);
+ *     o que já foi guardado no mês conta para o décimo;
+ *  2. os credores: o resto da sobra é dividido entre todas as dívidas, na proporção do que cada uma tem a receber;
+ *  3. sem dívidas, o que sobrar segue a ordem acima.
  */
 
-export type AdvisorStep = "atrasada" | "juros-altos" | "reserva-minima" | "prazo" | "divida-cara" | "prazo-baixa" | "reserva-completa" | "objetivo" | "divida-barata";
+export type AdvisorStep = "decimo" | "credores" | "atrasada" | "juros-altos" | "reserva-minima" | "prazo" | "divida-cara" | "prazo-baixa" | "reserva-completa" | "objetivo" | "divida-barata";
 export type GoalPriority = NonNullable<Goal["priority"]>;
+export type AdvisorMode = "padrao" | "dabasir";
+/** Parte da renda que Dabasir guardava antes de pagar qualquer pessoa. */
+export const DABASIR_TENTH = 0.1;
 
 export const EXPENSIVE_RATE = 1;
 /** A partir desta taxa, quitar vem antes até da reserva mínima: nenhuma aplicação segura rende isso. */
@@ -74,6 +83,7 @@ export interface AdvisorAlert {
 }
 
 export interface AdvisorPlan {
+  mode: AdvisorMode;
   period: number;
   hasData: boolean;
   income: number;
@@ -139,16 +149,23 @@ interface MonthContext {
   reserveFull: number;
   /** Já guardado no mês analisado, por objetivo. Só vale no primeiro mês. */
   contributed: Map<string, number>;
+  mode: AdvisorMode;
+  /** Modo Dabasir: quanto do décimo ainda falta guardar neste mês, em centavos. */
+  tenth: number;
 }
 
 function allocateMonth(state: SimState, budget: number, ctx: MonthContext): AdvisorAllocation[] {
   let free = Math.max(0, budget);
+  /* Teto do trecho em andamento: no modo Dabasir, o décimo. */
+  let cap = Infinity;
   const result: AdvisorAllocation[] = [];
   const give = (kind: AdvisorAllocation["kind"], targetId: string, name: string, want: number, step: AdvisorStep, reason: string) => {
-    const amount = Math.max(0, Math.min(free, want));
+    const amount = Math.max(0, Math.min(free, cap, want));
     if (amount <= 0) return 0;
     free -= amount;
-    const existing = result.find(item => item.kind === kind && item.targetId === targetId);
+    cap -= amount;
+    /* O décimo fica numa linha própria, para a pessoa ver o que é a parte de Dabasir. */
+    const existing = result.find(item => item.kind === kind && item.targetId === targetId && (item.step === "decimo") === (step === "decimo"));
     if (existing) existing.amount += amount; else result.push({ kind, targetId, name, amount, step, reason });
     return amount;
   };
@@ -183,9 +200,43 @@ function allocateMonth(state: SimState, budget: number, ctx: MonthContext): Advi
       item.remaining -= give("creditor", item.creditor.id, item.creditor.name, item.remaining, step, reason);
     }
   };
+  /* Dabasir: divide o dinheiro entre todos os credores, na proporção do que cada um tem a receber. */
+  const payProportionally = (list: SimCreditor[]) => {
+    const open = list.filter(item => item.remaining > 0);
+    const total = open.reduce((sum, item) => sum + item.remaining, 0);
+    if (!open.length || free <= 0) return;
+    const pool = Math.min(free, total);
+    const shares = open.map(item => pool >= total ? item.remaining : Math.floor(pool * item.remaining / total));
+    let left = pool - shares.reduce((sum, value) => sum + value, 0);
+    /* Os centavos do arredondamento vão para as maiores dívidas; nenhuma parte passa do saldo. */
+    for (const index of open.map((_, index) => index).sort((a, b) => open[b].remaining - open[a].remaining)) {
+      if (left <= 0) break;
+      if (shares[index] < open[index].remaining) { shares[index] += 1; left -= 1; }
+    }
+    open.forEach((item, index) => {
+      const pct = Math.round(item.remaining / total * 100);
+      const rate = item.rate === null ? " Taxa não informada." : ` Juros de ${item.rate.toLocaleString("pt-BR")}% ao mês.`;
+      const reason = open.length === 1
+        ? `Parte dos credores no plano de Dabasir: depois do décimo, o resto da sobra paga quem você deve.${rate}`
+        : `Parte dos credores no plano de Dabasir: o resto da sobra é dividido na proporção do que cada um tem a receber (${pct}% das suas dívidas).${rate}`;
+      item.remaining -= give("creditor", item.creditor.id, item.creditor.name, shares[index], "credores", reason);
+    });
+  };
   const byRate = (a: SimCreditor, b: SimCreditor) => (a.rate === null ? 1 : 0) - (b.rate === null ? 1 : 0) || (b.rate ?? 0) - (a.rate ?? 0) || a.remaining - b.remaining;
 
-  if (ctx.first) {
+  if (ctx.mode === "dabasir") {
+    const tenthReason = "O décimo de Dabasir: uma parte de tudo o que você ganha é sua e vem antes de pagar qualquer pessoa.";
+    cap = ctx.tenth;
+    fillReserve(ctx.reserveMin, "decimo", `${tenthReason} Começa pela reserva de ${RESERVE_MIN_MONTHS} mês de gastos.`);
+    for (const item of datedGoals(["alta", "media"])) keepDeadline(item, "decimo");
+    for (const item of datedGoals(["baixa"])) keepDeadline(item, "decimo");
+    fillReserve(ctx.reserveFull, "decimo", `${tenthReason} Completa a reserva até ${RESERVE_FULL_MONTHS} meses de gastos.`);
+    for (const item of state.goals.filter(goal => !goal.reserve && goal.saved < goal.target).sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || (a.deadline ?? Infinity) - (b.deadline ?? Infinity)))
+      item.saved += give("goal", item.goal.id, item.goal.title, item.target - item.saved, "decimo", tenthReason);
+    cap = Infinity;
+    payProportionally(state.creditors);
+  }
+  if (ctx.first && ctx.mode === "padrao") {
     const overdue = state.creditors.filter(item => item.remaining > 0 && /^\d{4}-\d{2}-\d{2}$/.test(item.creditor.dueDate ?? "") && item.creditor.dueDate! < ctx.today).sort(byRate);
     for (const item of overdue) item.remaining -= give("creditor", item.creditor.id, item.creditor.name, item.remaining, "atrasada", `Venceu em ${item.creditor.dueDate!.split("-").reverse().join("/")}: atraso soma multa e juros.`);
   }
@@ -208,10 +259,12 @@ export interface AdvisorInput {
   creditors: Creditor[];
   goals: Goal[];
   monthIndex: number;
+  /** "dabasir": guarda o décimo primeiro e divide o resto entre os credores. Padrão: "padrao". */
+  mode?: AdvisorMode;
   now?: Date;
 }
 
-export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, now = new Date() }: AdvisorInput): AdvisorPlan | null {
+export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, mode = "padrao", now = new Date() }: AdvisorInput): AdvisorPlan | null {
   const month = months[monthIndex];
   const period = month ? cashflowPeriod(month) : undefined;
   if (!month || period === undefined) return null;
@@ -234,6 +287,12 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, 
     const found = months.find(item => cashflowPeriod(item) === target);
     return found && monthIncome(found) > 0 ? Math.max(0, cents(forecastSurplus(found, banks))) : baseline;
   };
+  /* O décimo de cada mês: 10% da renda lançada; sem renda lançada, da média dos três últimos meses com renda. */
+  const averageIncome = withIncome.length ? Math.round(withIncome.reduce((sum, row) => sum + cents(monthIncome(row.item)), 0) / withIncome.length) : 0;
+  const tenthFor = (target: number) => {
+    const found = months.find(item => cashflowPeriod(item) === target);
+    return Math.round((found && monthIncome(found) > 0 ? cents(monthIncome(found)) : averageIncome) * DABASIR_TENTH);
+  };
 
   const reserveGoal = goals.find(isReserveGoal) ?? null;
   const state: SimState = {
@@ -251,7 +310,7 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, 
   let allocations: AdvisorAllocation[] = [];
   for (let offset = 0; offset < HORIZON; offset++) {
     const current = period + offset;
-    const monthAllocations = allocateMonth(state, offset === 0 ? free : freeFor(current), { period: current, first: offset === 0, today, reserveMin, reserveFull, contributed });
+    const monthAllocations = allocateMonth(state, offset === 0 ? free : freeFor(current), { period: current, first: offset === 0, today, reserveMin, reserveFull, contributed, mode, tenth: offset === 0 ? Math.max(0, Math.round(income * DABASIR_TENTH) - alreadySetAside) : tenthFor(current) });
     if (offset === 0) allocations = monthAllocations;
     for (const entry of monthAllocations) {
       const sim = state.goals.find(item => item.goal.id === entry.targetId);
@@ -311,7 +370,7 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, 
     }
     if (outlook.deadline !== undefined && outlook.monthsLeft! <= 0 && outlook.remaining > 0) alerts.push({ id: `vencido-${outlook.goal.id}`, tone: "aviso", text: `O prazo de ${outlook.goal.title} (${periodLabel(outlook.deadline)}) já passou. Defina um novo mês para o consultor recalcular.` });
   }
-  if (allocations.some(entry => entry.step === "atrasada" || entry.step === "juros-altos" || entry.step === "divida-cara")) tags.push("divida");
+  if (allocations.some(entry => entry.step === "atrasada" || entry.step === "juros-altos" || entry.step === "divida-cara" || entry.step === "credores")) tags.push("divida");
   const noRate = creditors.filter(creditor => Math.max(0, cents(creditor.totalDebt) - cents(creditor.amountPaid)) > 0 && !(typeof creditor.interestRate === "number" && Number.isFinite(creditor.interestRate)));
   if (noRate.length) alerts.push({ id: "sem-taxa", tone: "dica", text: `Informe a taxa de juros de ${noRate.map(item => item.name).join(", ")} em Dívidas: sem ela, o consultor não sabe qual dívida custa mais.` });
   if (monthlyCost > 0 && !reserveGoal) {
@@ -329,7 +388,7 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, 
   tags.push("geral");
 
   return {
-    period, hasData, income: reais(income), surplus: reais(surplus), alreadySetAside: reais(alreadySetAside), free: reais(free),
+    mode, period, hasData, income: reais(income), surplus: reais(surplus), alreadySetAside: reais(alreadySetAside), free: reais(free),
     allocations: allocations.map(entry => ({ ...entry, amount: reais(entry.amount) })),
     unallocated: reais(free - allocated),
     outlooks, debts, alerts,

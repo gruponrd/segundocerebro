@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { money } from "@/lib/planningTools";
 import { saoPauloPeriod } from "@/lib/debtActionPlan";
+import { setAdvisorMode, useAdvisorMode } from "@/lib/advisorMode";
 import { buildAdvisorPlan, EXPENSIVE_RATE, VERY_EXPENSIVE_RATE, periodLabel, RESERVE_FULL_MONTHS, RESERVE_MIN_MONTHS, type AdvisorAllocation, type AdvisorStep, type GoalOutlook, type GoalPriority } from "@/lib/advisor";
 import { dayNumber, pickLesson } from "@/lib/advisorWisdom";
 import type { Goal } from "@/data/financialData";
@@ -15,6 +16,8 @@ import { cn } from "@/lib/utils";
 import "@/styles/pages/advisor.css";
 
 const STEP_LABEL: Record<AdvisorStep, string> = {
+  "decimo": "Décimo",
+  "credores": "Credores",
   "atrasada": "Vencida",
   "juros-altos": "Juros altos",
   "reserva-minima": "Reserva",
@@ -51,9 +54,10 @@ export default function ConsultorPage() {
   const [draft, setDraft] = useState<NeedDraft | null>(null);
   const [draftError, setDraftError] = useState("");
   const [registered, setRegistered] = useState<{ key: string; name: string; amount: number; note: string }[]>([]);
+  const mode = useAdvisorMode();
 
-  const plan = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, monthIndex: store.selectedMonth }),
-    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.selectedMonth]);
+  const plan = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, monthIndex: store.selectedMonth, mode }),
+    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.selectedMonth, mode]);
   const month = store.cashflowMonths[store.selectedMonth];
   const selectMonth = (index: number) => store.setSelectedMonth(Math.max(0, Math.min(store.cashflowMonths.length - 1, index)));
 
@@ -66,11 +70,15 @@ export default function ConsultorPage() {
   const done = plan.outlooks.filter(item => item.status === "concluido");
   const debtsPaid = plan.allocations.filter(item => item.kind === "creditor").reduce((sum, item) => sum + item.amount, 0);
   const saved = plan.allocations.filter(item => item.kind !== "creditor").reduce((sum, item) => sum + item.amount, 0) + plan.alreadySetAside;
+  const tenth = Math.round(plan.income * 10) / 100;
+  const reachedTenth = Math.round(saved * 100) >= Math.round(tenth * 100);
+  const dabasir = plan.mode === "dabasir";
+  const paidCreditors = plan.allocations.filter(item => item.kind === "creditor").length;
 
   const register = (item: AdvisorAllocation) => {
     if (item.kind === "goal") store.depositToGoal(item.targetId, item.amount);
     if (item.kind === "new-reserve") store.addGoal("Reserva de emergência", Math.max(plan.reserve.full, item.amount), { priority: "alta", image: "🛟" });
-    setRegistered(previous => [...previous, { key: `${item.kind}-${item.targetId}`, name: item.kind === "new-reserve" ? "Reserva de emergência" : item.name, amount: item.kind === "new-reserve" ? Math.max(plan.reserve.full, item.amount) : item.amount, note: item.kind === "new-reserve" ? "Objetivo criado com essa meta. Agora registre o que guardar nele." : "Registrado. A sobra livre já desconta este valor." }]);
+    setRegistered(previous => [...previous, { key: `${item.kind}-${item.targetId}-${item.step}`, name: item.kind === "new-reserve" ? "Reserva de emergência" : item.name, amount: item.kind === "new-reserve" ? Math.max(plan.reserve.full, item.amount) : item.amount, note: item.kind === "new-reserve" ? "Objetivo criado com essa meta. Agora registre o que guardar nele." : "Registrado. A sobra livre já desconta este valor." }]);
   };
 
   const openDraft = (goal?: Goal) => {
@@ -117,7 +125,16 @@ export default function ConsultorPage() {
 
           {/* Recomendação */}
           <section className="sc-panel" aria-labelledby="cs-plan-title">
-            <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>Em ordem de prioridade. Cada item diz o porquê.</p></div></div>
+            <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>{dabasir ? "Primeiro o décimo, depois os credores, como Dabasir fazia. Cada item diz o porquê." : "Em ordem de prioridade. Cada item diz o porquê."}</p></div></div>
+            <div className="cs-mode">
+              <div className="cs-segment" role="group" aria-label="Forma de dividir a sobra">
+                <button type="button" aria-pressed={!dabasir} onClick={() => setAdvisorMode("padrao")}>Padrão</button>
+                <button type="button" aria-pressed={dabasir} onClick={() => setAdvisorMode("dabasir")}>Modo Dabasir</button>
+              </div>
+              <p className="sc-note">{dabasir
+                ? `Guarda 10% da renda (${money(tenth)}) antes de tudo e divide o resto entre os credores, na proporção de cada dívida. Quando as dívidas acabam, segue a ordem padrão.`
+                : "Põe cada real onde ele rende mais: juros altos primeiro, depois reserva e prazos."}</p>
+            </div>
             {!plan.hasData ? <p className="cs-empty">Lance a renda e as contas de {month.month.toLocaleLowerCase("pt-BR")} no <Link to="/lancamentos" className="sc-text-link">Fluxo</Link> para receber a recomendação.</p>
               : plan.free <= 0 && !registered.length ? <p className="cs-empty">{plan.surplus <= 0 ? "Este mês não sobra nada. O plano é proteger o caixa e não assumir novas compras." : "Tudo o que sobrou este mês já foi guardado. Bom trabalho."}</p>
               : <ol className="cs-steps">
@@ -129,7 +146,7 @@ export default function ConsultorPage() {
                   </div>
                 </li>)}
                 {plan.allocations.map(item => {
-                  const key = `${item.kind}-${item.targetId}`;
+                  const key = `${item.kind}-${item.targetId}-${item.step}`;
                   return <li key={key} className="cs-step">
                     <span className={cn("cs-chip", `is-${item.step}`)}>{STEP_LABEL[item.step]}</span>
                     <div className="cs-step-body">
@@ -222,16 +239,20 @@ export default function ConsultorPage() {
             <table className="cs-rule">
               <thead><tr><th scope="col">Parte</th><th scope="col">Regra</th><th scope="col">Neste plano</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><span className="cs-rule-pct">10%</span> Guardar</th><td>{money(plan.income * 0.1)}</td><td className={saved >= plan.income * 0.1 ? "is-ok" : "is-low"}>{money(saved)}</td></tr>
+                <tr><th scope="row"><span className="cs-rule-pct">10%</span> Guardar</th><td>{money(plan.income * 0.1)}</td><td className={reachedTenth ? "is-ok" : "is-low"}>{money(saved)}</td></tr>
                 <tr><th scope="row"><span className="cs-rule-pct">20%</span> Credores</th><td>{money(plan.income * 0.2)}</td><td>{debtsPaid > 0 ? `+ ${money(debtsPaid)}` : money(0)}</td></tr>
                 <tr><th scope="row"><span className="cs-rule-pct">70%</span> Viver</th><td>{money(plan.income * 0.7)}</td><td>{money(Math.max(0, plan.income - plan.surplus))}</td></tr>
               </tbody>
             </table>
-            <p className="cs-rule-note">{saved >= plan.income * 0.1
-              ? `Você está guardando ${Math.round((plan.savingsRate ?? 0) * 100)}% da renda, acima do décimo de Dabasir.`
-              : debtsPaid > 0
-                ? `Neste mês o plano manda a sobra para dívidas caras, então não sobra para guardar. Dabasir guardaria o décimo mesmo pagando credores: se quiser seguir a regra à risca, separe ${money(plan.income * 0.1)} num objetivo antes de amortizar.`
-                : `Ainda abaixo do décimo de Dabasir: ${money(plan.income * 0.1)} por mês.`}</p>
+            <p className="cs-rule-note">{dabasir
+              ? reachedTenth
+                ? `Modo Dabasir ligado: o décimo é guardado primeiro${debtsPaid > 0 ? ` e o resto da sobra vai para os credores${paidCreditors > 1 ? ", dividido na proporção de cada dívida" : ""}` : ""}.`
+                : "Modo Dabasir ligado, mas a sobra deste mês não chega ao décimo: tudo o que sobra vai para guardar."
+              : reachedTenth
+                ? `Você está guardando ${Math.round((plan.savingsRate ?? 0) * 100)}% da renda, acima do décimo de Dabasir.`
+                : debtsPaid > 0
+                  ? "Neste mês o plano padrão manda a sobra para dívidas caras, então não sobra para guardar. Para seguir Dabasir à risca, ligue o Modo Dabasir em “O que fazer com a sobra”."
+                  : `Ainda abaixo do décimo de Dabasir: ${money(tenth)} por mês.`}</p>
             <p className="sc-note">"Credores" mostra só o valor extra do consultor; as parcelas e os juros que você já lança no Fluxo estão em "Viver", junto com as outras saídas do mês.</p>
           </section>}
 
@@ -245,7 +266,12 @@ export default function ConsultorPage() {
 
           <details className="sc-panel cs-how">
             <summary>Como o consultor decide</summary>
-            <ol>
+            {dabasir ? <ol>
+              <li>O décimo: 10% da renda do mês vão para guardar, antes de pagar qualquer pessoa. O que você já guardou no mês conta.</li>
+              <li>Dentro do décimo: reserva de {RESERVE_MIN_MONTHS} mês de gastos, parcelas de prazo dos objetivos, reserva completa e os demais objetivos.</li>
+              <li>Os credores: o resto da sobra é dividido entre todas as dívidas, na proporção do que cada uma tem a receber.</li>
+              <li>Sem dívidas, o que sobrar segue a ordem padrão.</li>
+            </ol> : <ol>
               <li>Dívidas vencidas, para parar multa e juros de atraso.</li>
               <li>Dívidas com juros muito altos ({VERY_EXPENSIVE_RATE}% ao mês ou mais), como cheque especial e rotativo.</li>
               <li>Reserva mínima: {RESERVE_MIN_MONTHS} mês de gastos.</li>
@@ -255,7 +281,7 @@ export default function ConsultorPage() {
               <li>Reserva completa: {RESERVE_FULL_MONTHS} meses de gastos.</li>
               <li>O resto adianta os objetivos, por prioridade e prazo.</li>
               <li>Dívidas baratas (abaixo de {EXPENSIVE_RATE}% ao mês).</li>
-            </ol>
+            </ol>}
             <p className="sc-note">Para os meses seguintes, o consultor usa o que estiver lançado no Fluxo; sem renda lançada, usa a média livre dos três últimos meses ({money(plan.baselineFree)}). Ele diz quanto separar e para quê, não onde investir. Os ensinamentos resumem, com palavras próprias, ideias dos livros citados.</p>
           </details>
         </aside>

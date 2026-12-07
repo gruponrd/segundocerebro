@@ -33,9 +33,9 @@
 .cs-later { font-size: var(--text-xs); color: var(--sc-ink-2); }
 
 .cs-chip { justify-self: start; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; background: var(--sc-inset); color: var(--sc-ink-2); white-space: nowrap; }
-.cs-chip.is-atrasada, .cs-chip.is-juros-altos, .cs-chip.is-divida-cara { background: hsl(var(--expense) / 0.16); color: var(--sc-expense); }
+.cs-chip.is-atrasada, .cs-chip.is-juros-altos, .cs-chip.is-divida-cara, .cs-chip.is-credores { background: hsl(var(--expense) / 0.16); color: var(--sc-expense); }
 .cs-chip.is-prazo, .cs-chip.is-prazo-baixa { background: hsl(var(--primary) / 0.18); color: var(--sc-blue-text); }
-.cs-chip.is-reserva-minima, .cs-chip.is-reserva-completa { background: hsl(var(--warning) / 0.16); color: var(--sc-warning); }
+.cs-chip.is-reserva-minima, .cs-chip.is-reserva-completa, .cs-chip.is-decimo { background: hsl(var(--warning) / 0.16); color: var(--sc-warning); }
 .cs-chip.is-objetivo, .cs-chip.is-livre { background: hsl(var(--income) / 0.14); color: var(--sc-income); }
 
 .cs-alerts { display: grid; gap: var(--space-2); }
@@ -96,6 +96,8 @@
 .cs-form fieldset { border: 0; padding: 0; margin: 0; }
 .cs-segment { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 10px; background: var(--sc-inset); }
 .cs-segment button { min-height: 34px; border-radius: 8px; font-size: var(--text-sm); font-weight: 500; color: var(--sc-ink-2); }
+.cs-mode { display: grid; gap: 6px; margin-bottom: var(--space-4); }
+.cs-mode .cs-segment { grid-template-columns: repeat(2, 1fr); }
 .cs-segment button[aria-pressed="true"] { background: var(--sc-panel); color: var(--sc-ink); box-shadow: 0 0 0 1px var(--sc-line); }
 
 @media (max-width: 520px) {
