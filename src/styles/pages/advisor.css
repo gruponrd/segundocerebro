@@ -123,3 +123,25 @@
   .cs-rule thead th, .cs-rule tbody th, .cs-rule tbody td { padding-left: 7px; padding-right: 7px; }
   .cs-rule-pct { min-width: 28px; }
 }
+
+/* Antes de emprestar */
+.cs-lend-form { margin-bottom: var(--space-4); }
+.cs-segment.is-two { grid-template-columns: repeat(2, 1fr); }
+.cs-lend-form .cs-segment button { padding: 4px 6px; line-height: 1.25; }
+.cs-lend-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.cs-lend-result { display: grid; gap: var(--space-3); padding: var(--space-3); margin-bottom: var(--space-3); border-radius: var(--radius-inner); border: 1px solid var(--sc-line); background: var(--sc-inset); }
+.cs-lend-verdict { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.2; }
+.cs-lend-result.is-seguro .cs-lend-verdict { color: var(--sc-income); }
+.cs-lend-result.is-cuidado .cs-lend-verdict { color: var(--sc-warning); }
+.cs-lend-result.is-arriscado .cs-lend-verdict { color: var(--sc-expense); }
+.cs-lend-result.is-seguro { border-color: hsl(var(--income) / 0.35); }
+.cs-lend-result.is-cuidado { border-color: hsl(var(--warning) / 0.35); }
+.cs-lend-result.is-arriscado { border-color: hsl(var(--expense) / 0.35); }
+.cs-lend-summary { font-size: var(--text-sm); line-height: 1.55; }
+.cs-lend-facts > div:first-child { grid-column: auto; }
+.cs-lend-points { display: grid; gap: var(--space-2); }
+.cs-lend-points li { display: grid; gap: 2px; padding: 10px 12px 10px 14px; border-radius: var(--radius-inner); background: var(--sc-panel); border-left: 3px solid var(--sc-line); font-size: var(--text-sm); line-height: 1.5; }
+.cs-lend-points li span { color: var(--sc-ink-2); }
+.cs-lend-points li.is-ok { border-left-color: var(--sc-income); }
+.cs-lend-points li.is-aviso { border-left-color: var(--sc-warning); }
+.cs-lend-points li.is-risco { border-left-color: var(--sc-expense); }

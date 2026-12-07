@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, ArrowUpRight, BookOpen, Check, ChevronLeft, ChevronRight, Lightbulb, Pencil, Plus, RefreshCw } from "lucide-react";
 import { useFinanceStore } from "@/stores/financeStore";
 import { PageHeader } from "@/components/PageHeader";
+import { LendingCheck } from "@/components/LendingCheck";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -237,6 +238,10 @@ export default function ConsultorPage() {
               <p className="sc-note">Considera só os valores extras do consultor. As parcelas que você já paga todo mês continuam no Fluxo.</p>
             </>}
           </section>
+
+          {/* Antes de emprestar */}
+          <LendingCheck income={plan.income} reserveSaved={plan.reserve.saved} reserveMinimum={plan.reserve.minimum} monthlyCost={plan.reserve.monthlyCost}
+            openDebt={plan.debts.reduce((sum, debt) => sum + debt.remaining, 0)} hourly={hourly} />
         </div>
 
         <aside className="cs-side">
