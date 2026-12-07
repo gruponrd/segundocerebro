@@ -147,7 +147,9 @@ export default function ConsultorPage() {
                     <span className="cs-done"><Check size={14} aria-hidden /> {item.note}</span>
                   </div>
                 </li>)}
-                {plan.allocations.map(item => {
+                {plan.allocations.map((item, index) => {
+                  /* No modo Dabasir a reserva nova pode aparecer duas vezes (décimo e guardar mais): cria-se uma só. */
+                  const reserveAbove = item.kind === "new-reserve" && plan.allocations.slice(0, index).some(other => other.kind === "new-reserve");
                   const key = `${item.kind}-${item.targetId}-${item.step}`;
                   return <li key={key} className="cs-step">
                     <span className={cn("cs-chip", `is-${item.step}`)}>{STEP_LABEL[item.step]}</span>
@@ -157,6 +159,7 @@ export default function ConsultorPage() {
                       <div className="cs-step-action">
                         {item.kind === "creditor" ? <Link to="/cartoes/dividas" className="sc-text-link">Registrar pagamento em Dívidas <ArrowUpRight size={14} aria-hidden /></Link>
                           : !isCurrentMonth ? <span className="cs-later">Só dá para registrar no mês atual.</span>
+                          : reserveAbove ? <span className="cs-later">Crie a reserva acima; depois registre este valor nela.</span>
                           : item.kind === "new-reserve" ? <Button size="sm" variant="outline" onClick={() => register(item)}><Plus size={14} aria-hidden /> Criar reserva</Button>
                           : <Button size="sm" variant="outline" onClick={() => register(item)}>Registrar que guardei</Button>}
                       </div>
