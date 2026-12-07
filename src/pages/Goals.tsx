@@ -9,6 +9,8 @@ import { GoalDelayCheck } from "@/components/GoalDelayCheck";
 import { DreamBoard } from "@/components/DreamBoard";
 import { GoalAllocation } from "@/components/GoalAllocation";
 import { goalMonthlyAmount, toCents } from "@/lib/goalAllocation";
+import { periodLabel, type GoalPriority } from "@/lib/advisor";
+import type { Goal } from "@/data/financialData";
 import {
   Dialog,
   DialogContent,
@@ -90,6 +92,22 @@ function OverallProgressBar({ percent, saved, total }: { percent: number; saved:
   );
 }
 
+/* ─── Prazo e prioridade (usados pelo Consultor) ─── */
+const toMonthInput = (period?: number) => period === undefined ? "" : `${Math.floor(period / 12)}-${String(period % 12 + 1).padStart(2, "0")}`;
+const fromMonthInput = (value: string) => {
+  const match = /^(\d{4})-(\d{2})$/.exec(value);
+  return match ? Number(match[1]) * 12 + Number(match[2]) - 1 : undefined;
+};
+const PRIORITY_OPTIONS: { value: GoalPriority; label: string }[] = [{ value: "alta", label: "Alta" }, { value: "media", label: "Média" }, { value: "baixa", label: "Baixa" }];
+const selectClass = "h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground";
+
+function GoalPlanFields({ deadline, priority, onDeadline, onPriority, compact = false }: { deadline: string; priority: GoalPriority; onDeadline: (value: string) => void; onPriority: (value: GoalPriority) => void; compact?: boolean }) {
+  return <div className={compact ? "grid gap-2" : "grid gap-3"}>
+    <label className="grid gap-1 text-xs text-muted-foreground">Prazo (opcional)<Input type="month" value={deadline} onChange={(e) => onDeadline(e.target.value)} className={compact ? "h-8 text-sm rounded-lg" : "rounded-xl"} /></label>
+    <label className="grid gap-1 text-xs text-muted-foreground">Prioridade<select value={priority} onChange={(e) => onPriority(e.target.value as GoalPriority)} className={compact ? selectClass.replace("h-10", "h-8").replace("rounded-xl", "rounded-lg") : selectClass}>{PRIORITY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+  </div>;
+}
+
 /* ─── Main Page ─── */
 export default function GoalsPage() {
   const { goals, depositToGoal, addGoal, removeGoal, updateGoal, savingsGoalMonth } = useFinanceStore();
@@ -99,9 +117,13 @@ export default function GoalsPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newTarget, setNewTarget] = useState("");
   const [newEmoji, setNewEmoji] = useState("🎯");
+  const [newDeadline, setNewDeadline] = useState("");
+  const [newPriority, setNewPriority] = useState<GoalPriority>("media");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editTarget, setEditTarget] = useState("");
+  const [editDeadline, setEditDeadline] = useState("");
+  const [editPriority, setEditPriority] = useState<GoalPriority>("media");
 
   const handleDeposit = () => {
     if (!depositGoalId || !depositAmount) return;
@@ -115,10 +137,12 @@ export default function GoalsPage() {
   const handleAddGoal = () => {
     const val = parseFloat(newTarget);
     if (newTitle.trim() && !isNaN(val) && val > 0) {
-      addGoal(newTitle.trim(), val);
+      addGoal(newTitle.trim(), val, { image: newEmoji.trim() || undefined, deadline: fromMonthInput(newDeadline), priority: newPriority });
       setNewTitle("");
       setNewTarget("");
       setNewEmoji("🎯");
+      setNewDeadline("");
+      setNewPriority("media");
       setAddingGoal(false);
     }
   };
@@ -127,15 +151,17 @@ export default function GoalsPage() {
     if (!editingId) return;
     const val = parseFloat(editTarget);
     if (editTitle.trim() && !isNaN(val) && val > 0) {
-      updateGoal(editingId, { title: editTitle.trim(), targetAmount: val });
+      updateGoal(editingId, { title: editTitle.trim(), targetAmount: val, deadline: fromMonthInput(editDeadline), priority: editPriority });
     }
     setEditingId(null);
   };
 
-  const startEdit = (g: typeof goals[0]) => {
+  const startEdit = (g: Goal) => {
     setEditingId(g.id);
     setEditTitle(g.title);
     setEditTarget(String(g.targetAmount));
+    setEditDeadline(toMonthInput(g.deadline));
+    setEditPriority(g.priority ?? "media");
   };
 
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
@@ -199,13 +225,17 @@ export default function GoalsPage() {
                   <div className="space-y-2 mb-4">
                     <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="h-8 text-sm rounded-lg" autoFocus />
                     <Input type="number" value={editTarget} onChange={(e) => setEditTarget(e.target.value)} placeholder="Valor alvo" className="h-8 text-sm rounded-lg" />
+                    <GoalPlanFields compact deadline={editDeadline} priority={editPriority} onDeadline={setEditDeadline} onPriority={setEditPriority} />
                     <div className="flex gap-1">
                       <button onClick={handleSaveEdit} className="p-1 rounded hover:bg-income/20 text-income"><Check className="w-4 h-4" /></button>
                       <button onClick={() => setEditingId(null)} className="p-1 rounded hover:bg-expense/20 text-expense"><X className="w-4 h-4" /></button>
                     </div>
                   </div>
                 ) : (
-                  <h3 className="sc-goal-title">{goal.title}</h3>
+                  <>
+                    <h3 className="sc-goal-title">{goal.title}</h3>
+                    {(goal.deadline !== undefined || goal.priority) && <p className="-mt-1 mb-3 text-xs text-muted-foreground">{goal.deadline !== undefined ? `Prazo: ${periodLabel(goal.deadline, "short")}` : "Sem prazo"} · prioridade {PRIORITY_OPTIONS.find(option => option.value === (goal.priority ?? "media"))!.label.toLocaleLowerCase("pt-BR")}</p>}
+                  </>
                 )}
 
                 {/* Progress display */}
@@ -341,7 +371,8 @@ export default function GoalsPage() {
               <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Nome do objetivo" className="rounded-xl flex-1" autoFocus />
             </div>
             <Input type="number" value={newTarget} onChange={(e) => setNewTarget(e.target.value)} placeholder="Valor alvo (R$)" className="rounded-xl" min={0} />
-            <p className="text-sm text-muted-foreground">Depois de criar, reserve uma parcela da sua economia mensal para calcular o prazo desta meta.</p>
+            <GoalPlanFields deadline={newDeadline} priority={newPriority} onDeadline={setNewDeadline} onPriority={setNewPriority} />
+            <p className="text-sm text-muted-foreground">Com prazo, o Consultor calcula quanto guardar por mês para chegar lá a tempo.</p>
             <Button className="w-full rounded-xl gap-2" onClick={handleAddGoal}>
               <Plus className="w-4 h-4" aria-hidden /> Criar objetivo
             </Button>
