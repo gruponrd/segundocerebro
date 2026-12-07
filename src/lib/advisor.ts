@@ -7,7 +7,7 @@ import { averageMonthOutflow, forecastSurplus, monthIncome } from "@/lib/finance
  * e explicável. Tudo é calculado no aparelho, em centavos, sem serviço externo.
  *
  * Ordem de cada mês:
- *  1. dívidas vencidas (só no mês atual, que é o único com data real);
+ *  1. dívidas vencidas (só no mês atual, que é o único com data real), depois dívidas com juros muito altos (5% ao mês ou mais);
  *  2. reserva mínima: 1 mês de gastos;
  *  3. objetivos com prazo e prioridade alta ou média: a parcela que mantém o prazo;
  *  4. dívidas caras (1% ao mês ou mais, ou sem taxa informada), da maior taxa para a menor;
@@ -17,10 +17,12 @@ import { averageMonthOutflow, forecastSurplus, monthIncome } from "@/lib/finance
  *  8. dívidas baratas (abaixo de 1% ao mês).
  */
 
-export type AdvisorStep = "atrasada" | "reserva-minima" | "prazo" | "divida-cara" | "prazo-baixa" | "reserva-completa" | "objetivo" | "divida-barata";
+export type AdvisorStep = "atrasada" | "juros-altos" | "reserva-minima" | "prazo" | "divida-cara" | "prazo-baixa" | "reserva-completa" | "objetivo" | "divida-barata";
 export type GoalPriority = NonNullable<Goal["priority"]>;
 
 export const EXPENSIVE_RATE = 1;
+/** A partir desta taxa, quitar vem antes até da reserva mínima: nenhuma aplicação segura rende isso. */
+export const VERY_EXPENSIVE_RATE = 5;
 export const RESERVE_MIN_MONTHS = 1;
 export const RESERVE_FULL_MONTHS = 3;
 const HORIZON = 120;
@@ -176,7 +178,7 @@ function allocateMonth(state: SimState, budget: number, ctx: MonthContext): Advi
     for (const item of list) {
       const reason = item.rate === null
         ? "Taxa não informada: trate como dívida cara até saber os juros."
-        : `Juros de ${item.rate.toLocaleString("pt-BR")}% ao mês: quitar antes rende mais do que guardar.`;
+        : `Juros de ${item.rate.toLocaleString("pt-BR")}% ao mês: cada R$ 100 abatidos deixam de custar ${moneyText(item.rate)} por mês.${step === "juros-altos" ? " Vem antes da reserva porque nenhuma aplicação segura rende isso." : ""}`;
       item.remaining -= give("creditor", item.creditor.id, item.creditor.name, item.remaining, step, reason);
     }
   };
@@ -186,6 +188,7 @@ function allocateMonth(state: SimState, budget: number, ctx: MonthContext): Advi
     const overdue = state.creditors.filter(item => item.remaining > 0 && /^\d{4}-\d{2}-\d{2}$/.test(item.creditor.dueDate ?? "") && item.creditor.dueDate! < ctx.today).sort(byRate);
     for (const item of overdue) item.remaining -= give("creditor", item.creditor.id, item.creditor.name, item.remaining, "atrasada", `Venceu em ${item.creditor.dueDate!.split("-").reverse().join("/")}: atraso soma multa e juros.`);
   }
+  payCreditors(state.creditors.filter(item => item.remaining > 0 && item.rate !== null && item.rate >= VERY_EXPENSIVE_RATE).sort(byRate), "juros-altos");
   fillReserve(ctx.reserveMin, "reserva-minima", `Primeiro degrau da reserva: ${RESERVE_MIN_MONTHS} mês de gastos, para um imprevisto não virar dívida.`);
   for (const item of datedGoals(["alta", "media"])) keepDeadline(item, "prazo");
   payCreditors(state.creditors.filter(item => item.remaining > 0 && (item.rate === null || item.rate >= EXPENSIVE_RATE)).sort(byRate), "divida-cara");
@@ -308,7 +311,7 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, safetyMargin
     }
     if (outlook.deadline !== undefined && outlook.monthsLeft! <= 0 && outlook.remaining > 0) alerts.push({ id: `vencido-${outlook.goal.id}`, tone: "aviso", text: `O prazo de ${outlook.goal.title} (${periodLabel(outlook.deadline)}) já passou. Defina um novo mês para o consultor recalcular.` });
   }
-  if (allocations.some(entry => entry.step === "atrasada" || entry.step === "divida-cara")) tags.push("divida");
+  if (allocations.some(entry => entry.step === "atrasada" || entry.step === "juros-altos" || entry.step === "divida-cara")) tags.push("divida");
   const noRate = creditors.filter(creditor => Math.max(0, cents(creditor.totalDebt) - cents(creditor.amountPaid)) > 0 && !(typeof creditor.interestRate === "number" && Number.isFinite(creditor.interestRate)));
   if (noRate.length) alerts.push({ id: "sem-taxa", tone: "dica", text: `Informe a taxa de juros de ${noRate.map(item => item.name).join(", ")} em Dívidas: sem ela, o consultor não sabe qual dívida custa mais.` });
   if (monthlyCost > 0 && !reserveGoal) {

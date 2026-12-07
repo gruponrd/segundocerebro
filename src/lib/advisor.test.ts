@@ -24,7 +24,7 @@ describe("Consultor", () => {
   });
 
   it("mantém o prazo de um objetivo prioritário antes de abater dívida cara", () => {
-    const result = plan([reserve, goal("m", "Mudança", 6000, 0, { deadline: DEC + 3, priority: "alta" })], [{ id: "c", name: "Cartão rotativo", totalDebt: 2000, amountPaid: 0, interestRate: 8 }]);
+    const result = plan([reserve, goal("m", "Mudança", 6000, 0, { deadline: DEC + 3, priority: "alta" })], [{ id: "c", name: "Cartão rotativo", totalDebt: 2000, amountPaid: 0, interestRate: 3 }]);
     expect(result.allocations.map(item => [item.name, item.amount, item.step])).toEqual([
       ["Mudança", 1500, "prazo"],
       ["Cartão rotativo", 1000, "divida-cara"],
@@ -33,6 +33,13 @@ describe("Consultor", () => {
     const outlook = result.outlooks.find(item => item.goal.id === "m")!;
     expect(outlook.requiredMonthly).toBe(1500);
     expect(outlook.status).toBe("no-prazo");
+  });
+
+  it("juros de 5% ao mês ou mais vêm antes da reserva mínima, com a economia mensal no motivo", () => {
+    const result = plan([goal("c", "CNH", 1600, 0)], [{ id: "a", name: "Alemão", totalDebt: 2600, amountPaid: 0, interestRate: 10 }]);
+    expect(result.allocations[0]).toMatchObject({ name: "Alemão", amount: 2500, step: "juros-altos" });
+    expect(result.allocations[0].reason).toMatch(/R\$\s10,00 por mês/);
+    expect(result.debts[0].finishPeriod).toBe(DEC + 1);
   });
 
   it("dívida vencida entra antes de tudo", () => {

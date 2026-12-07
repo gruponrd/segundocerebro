@@ -762,7 +762,7 @@ function useFinanceStoreInternal(): FinanceStore {
     setCreditors((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
-  const updateCreditor = useCallback((id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid">>) => {
+  const updateCreditor = useCallback((id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid" | "interestRate" | "dueDate">>) => {
     setCreditors((prev) =>
       prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
     );

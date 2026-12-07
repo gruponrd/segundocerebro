@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { money } from "@/lib/planningTools";
 import { saoPauloPeriod } from "@/lib/debtActionPlan";
-import { buildAdvisorPlan, EXPENSIVE_RATE, periodLabel, RESERVE_FULL_MONTHS, RESERVE_MIN_MONTHS, type AdvisorAllocation, type AdvisorStep, type GoalOutlook, type GoalPriority } from "@/lib/advisor";
+import { buildAdvisorPlan, EXPENSIVE_RATE, VERY_EXPENSIVE_RATE, periodLabel, RESERVE_FULL_MONTHS, RESERVE_MIN_MONTHS, type AdvisorAllocation, type AdvisorStep, type GoalOutlook, type GoalPriority } from "@/lib/advisor";
 import { dayNumber, pickLesson } from "@/lib/advisorWisdom";
 import type { Goal } from "@/data/financialData";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ import "@/styles/pages/advisor.css";
 
 const STEP_LABEL: Record<AdvisorStep, string> = {
   "atrasada": "Vencida",
+  "juros-altos": "Juros altos",
   "reserva-minima": "Reserva",
   "prazo": "Prazo",
   "divida-cara": "Dívida cara",
@@ -239,6 +240,7 @@ export default function ConsultorPage() {
             <summary>Como o consultor decide</summary>
             <ol>
               <li>Dívidas vencidas, para parar multa e juros de atraso.</li>
+              <li>Dívidas com juros muito altos ({VERY_EXPENSIVE_RATE}% ao mês ou mais), como cheque especial e rotativo.</li>
               <li>Reserva mínima: {RESERVE_MIN_MONTHS} mês de gastos.</li>
               <li>A parcela que mantém o prazo dos objetivos de prioridade alta e média.</li>
               <li>Dívidas caras ({EXPENSIVE_RATE}% ao mês ou mais, ou sem taxa informada), da maior taxa para a menor.</li>

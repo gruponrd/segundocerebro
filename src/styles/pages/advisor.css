@@ -33,7 +33,7 @@
 .cs-later { font-size: var(--text-xs); color: var(--sc-ink-2); }
 
 .cs-chip { justify-self: start; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; background: var(--sc-inset); color: var(--sc-ink-2); white-space: nowrap; }
-.cs-chip.is-atrasada, .cs-chip.is-divida-cara { background: hsl(var(--expense) / 0.16); color: var(--sc-expense); }
+.cs-chip.is-atrasada, .cs-chip.is-juros-altos, .cs-chip.is-divida-cara { background: hsl(var(--expense) / 0.16); color: var(--sc-expense); }
 .cs-chip.is-prazo, .cs-chip.is-prazo-baixa { background: hsl(var(--primary) / 0.18); color: var(--sc-blue-text); }
 .cs-chip.is-reserva-minima, .cs-chip.is-reserva-completa { background: hsl(var(--warning) / 0.16); color: var(--sc-warning); }
 .cs-chip.is-objetivo, .cs-chip.is-livre { background: hsl(var(--income) / 0.14); color: var(--sc-income); }

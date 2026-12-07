@@ -10,7 +10,7 @@ interface CreditorWidgetProps {
   creditors: Creditor[];
   onAdd: (name: string, totalDebt: number) => void;
   onRemove: (id: string) => void;
-  onUpdate: (id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid">>) => void;
+  onUpdate: (id: string, updates: Partial<Pick<Creditor, "name" | "totalDebt" | "amountPaid" | "interestRate" | "dueDate">>) => void;
 }
 
 const rate = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
@@ -24,19 +24,23 @@ function CreditorCard({ c, onRemove, onUpdate }: {
   const [name, setName] = useState(c.name);
   const [debt, setDebt] = useState(String(c.totalDebt));
   const [paid, setPaid] = useState(String(c.amountPaid));
+  const [interest, setInterest] = useState(c.interestRate === undefined ? "" : String(c.interestRate));
+  const [due, setDue] = useState(c.dueDate ?? "");
 
   const remaining = Math.max(0, c.totalDebt - c.amountPaid);
   const pct = c.totalDebt > 0 ? Math.min(100, (c.amountPaid / c.totalDebt) * 100) : 0;
   const isComplete = pct >= 100;
   const cfg = CREDITOR_STATUS[creditorDueStatus(c.dueDate)];
   const StatusIcon = isComplete ? CheckCircle2 : cfg.icon;
-  const startEditing = () => { setName(c.name); setDebt(String(c.totalDebt)); setPaid(String(c.amountPaid)); setEditing(true); };
+  const startEditing = () => { setName(c.name); setDebt(String(c.totalDebt)); setPaid(String(c.amountPaid)); setInterest(c.interestRate === undefined ? "" : String(c.interestRate)); setDue(c.dueDate ?? ""); setEditing(true); };
 
   const handleSave = () => {
     const d = parseFloat(debt);
     const p = parseFloat(paid);
-    if (name.trim() && !isNaN(d) && !isNaN(p) && d > 0 && p >= 0) {
-      onUpdate(c.id, { name: name.trim(), totalDebt: d, amountPaid: Math.min(p, d) });
+    /* Taxa vazia = não informada; 0 = sem juros. */
+    const r = interest.trim() === "" ? undefined : parseFloat(interest.replace(",", "."));
+    if (name.trim() && !isNaN(d) && !isNaN(p) && d > 0 && p >= 0 && (r === undefined || (Number.isFinite(r) && r >= 0 && r <= 100))) {
+      onUpdate(c.id, { name: name.trim(), totalDebt: d, amountPaid: Math.min(p, d), interestRate: r, dueDate: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : undefined });
     }
     setEditing(false);
   };
@@ -54,7 +58,14 @@ function CreditorCard({ c, onRemove, onUpdate }: {
           <label className="space-y-1 text-xs text-muted-foreground">Já pago (R$)
             <Input type="number" aria-label="Valor pago em reais" value={paid} onChange={(e) => setPaid(e.target.value)} className="h-8 rounded-lg text-sm" />
           </label>
+          <label className="space-y-1 text-xs text-muted-foreground">Juros (% ao mês)
+            <Input inputMode="decimal" aria-label="Juros ao mês em porcentagem" placeholder="Vazio: não sei" value={interest} onChange={(e) => setInterest(e.target.value)} className="h-8 rounded-lg text-sm" />
+          </label>
+          <label className="space-y-1 text-xs text-muted-foreground">Próximo vencimento
+            <Input type="date" aria-label="Próximo vencimento" value={due} onChange={(e) => setDue(e.target.value)} className="h-8 rounded-lg text-sm" />
+          </label>
         </div>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">Juros pagos todo mês não mudam a dívida total: lance-os como saída no Fluxo. Só o que passar dos juros abate o saldo.</p>
         <div className="flex justify-end gap-1">
           <button onClick={handleSave} aria-label="Salvar credor" className="icon-action text-income hover:bg-income/20"><Check className="h-4 w-4" /></button>
           <button onClick={() => setEditing(false)} aria-label="Cancelar edição de credor" className="icon-action text-expense hover:bg-expense/20"><X className="h-4 w-4" /></button>
