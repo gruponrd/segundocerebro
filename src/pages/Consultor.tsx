@@ -52,8 +52,8 @@ export default function ConsultorPage() {
   const [draftError, setDraftError] = useState("");
   const [registered, setRegistered] = useState<{ key: string; name: string; amount: number; note: string }[]>([]);
 
-  const plan = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, safetyMargin: store.safetyMargin, monthIndex: store.selectedMonth }),
-    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.safetyMargin, store.selectedMonth]);
+  const plan = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, monthIndex: store.selectedMonth }),
+    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.selectedMonth]);
   const month = store.cashflowMonths[store.selectedMonth];
   const selectMonth = (index: number) => store.setSelectedMonth(Math.max(0, Math.min(store.cashflowMonths.length - 1, index)));
 
@@ -110,7 +110,6 @@ export default function ConsultorPage() {
             <p id="cs-free-title" className={cn("cs-free", plan.free <= 0 && "is-empty")}>{money(plan.free)}</p>
             <dl className="cs-math">
               <div><dt>Sobra prevista</dt><dd className={plan.surplus < 0 ? "text-expense" : undefined}>{money(plan.surplus)}</dd></div>
-              <div><dt>Margem de segurança</dt><dd>− {money(plan.margin)}</dd></div>
               {plan.alreadySetAside > 0 && <div><dt>Já guardado no mês</dt><dd>− {money(plan.alreadySetAside)}</dd></div>}
             </dl>
             <p className="sc-note">Sobra prevista é a renda do mês menos as saídas e parcelas, como no Início. Não é o saldo do banco.</p>
@@ -120,7 +119,7 @@ export default function ConsultorPage() {
           <section className="sc-panel" aria-labelledby="cs-plan-title">
             <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>Em ordem de prioridade. Cada item diz o porquê.</p></div></div>
             {!plan.hasData ? <p className="cs-empty">Lance a renda e as contas de {month.month.toLocaleLowerCase("pt-BR")} no <Link to="/lancamentos" className="sc-text-link">Fluxo</Link> para receber a recomendação.</p>
-              : plan.free <= 0 && !registered.length ? <p className="cs-empty">{plan.surplus <= plan.margin ? "Este mês não sobra nada além da margem de segurança. O plano é proteger o caixa e não assumir novas compras." : "Tudo o que sobrou este mês já foi guardado. Bom trabalho."}</p>
+              : plan.free <= 0 && !registered.length ? <p className="cs-empty">{plan.surplus <= 0 ? "Este mês não sobra nada. O plano é proteger o caixa e não assumir novas compras." : "Tudo o que sobrou este mês já foi guardado. Bom trabalho."}</p>
               : <ol className="cs-steps">
                 {registered.map(item => <li key={`feito-${item.key}`} className="cs-step is-done">
                   <span className="cs-chip is-livre">Feito</span>
@@ -220,12 +219,20 @@ export default function ConsultorPage() {
           {/* Divisão de Dabasir */}
           {plan.income > 0 && <section className="sc-panel" aria-labelledby="cs-rule-title">
             <div className="sc-panel-head"><div><h2 id="cs-rule-title">A divisão de Dabasir</h2><p>A regra de <cite>O Homem Mais Rico da Babilônia</cite> aplicada à renda de {month.month.toLocaleLowerCase("pt-BR")}: {money(plan.income)}.</p></div></div>
-            <ul className="cs-rule">
-              <li><span className="cs-rule-pct">10%</span><span>Guardar</span><strong>{money(plan.income * 0.1)}</strong></li>
-              <li><span className="cs-rule-pct">20%</span><span>Credores</span><strong>{money(plan.income * 0.2)}</strong></li>
-              <li><span className="cs-rule-pct">70%</span><span>Viver</span><strong>{money(plan.income * 0.7)}</strong></li>
-            </ul>
-            <p className="sc-note">Com este plano: {money(saved)} guardados ({Math.round((plan.savingsRate ?? 0) * 100)}% da renda){debtsPaid > 0 ? ` e ${money(debtsPaid)} a mais para os credores` : ""}. {(plan.savingsRate ?? 0) >= 0.1 ? "Você já está acima do décimo." : "Ainda abaixo do décimo sugerido."}</p>
+            <table className="cs-rule">
+              <thead><tr><th scope="col">Parte</th><th scope="col">Regra</th><th scope="col">Neste plano</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><span className="cs-rule-pct">10%</span> Guardar</th><td>{money(plan.income * 0.1)}</td><td className={saved >= plan.income * 0.1 ? "is-ok" : "is-low"}>{money(saved)}</td></tr>
+                <tr><th scope="row"><span className="cs-rule-pct">20%</span> Credores</th><td>{money(plan.income * 0.2)}</td><td>{debtsPaid > 0 ? `+ ${money(debtsPaid)}` : money(0)}</td></tr>
+                <tr><th scope="row"><span className="cs-rule-pct">70%</span> Viver</th><td>{money(plan.income * 0.7)}</td><td>{money(Math.max(0, plan.income - plan.surplus))}</td></tr>
+              </tbody>
+            </table>
+            <p className="cs-rule-note">{saved >= plan.income * 0.1
+              ? `Você está guardando ${Math.round((plan.savingsRate ?? 0) * 100)}% da renda, acima do décimo de Dabasir.`
+              : debtsPaid > 0
+                ? `Neste mês o plano manda a sobra para dívidas caras, então não sobra para guardar. Dabasir guardaria o décimo mesmo pagando credores: se quiser seguir a regra à risca, separe ${money(plan.income * 0.1)} num objetivo antes de amortizar.`
+                : `Ainda abaixo do décimo de Dabasir: ${money(plan.income * 0.1)} por mês.`}</p>
+            <p className="sc-note">"Credores" mostra só o valor extra do consultor; as parcelas e os juros que você já lança no Fluxo estão em "Viver", junto com as outras saídas do mês.</p>
           </section>}
 
           {/* Reserva */}

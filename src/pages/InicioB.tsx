@@ -115,8 +115,8 @@ export default function InicioBPage() {
   });
   const activeSlice = hoverSlice !== null ? categories.list[hoverSlice] : null;
   const first = (displayName || "").trim().split(/\s+/)[0];
-  const advisor = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, safetyMargin: store.safetyMargin, monthIndex: store.selectedMonth }),
-    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.safetyMargin, store.selectedMonth]);
+  const advisor = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, monthIndex: store.selectedMonth }),
+    [store.cashflowMonths, store.banks, store.creditors, store.goals, store.selectedMonth]);
   const advice = advisor?.allocations.slice(0, 2) ?? [];
   const lesson = advisor ? pickLesson(advisor.tags, dayNumber()) : null;
 

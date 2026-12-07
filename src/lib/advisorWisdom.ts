@@ -48,7 +48,7 @@ export const LESSONS: Lesson[] = [
   {
     id: "housel-margem", idea: "Deixe margem para o erro",
     text: "Planos dão errado com mais frequência do que esperamos. A folga entre o que você ganha e o que gasta é o que permite errar sem quebrar.",
-    action: "Mantenha a margem de segurança mesmo quando o mês parecer tranquilo.",
+    action: "Construa a reserva de emergência mesmo quando o mês parecer tranquilo.",
     book: "A Psicologia Financeira", author: "Morgan Housel", tags: ["reserva", "aperto", "geral"],
   },
   {

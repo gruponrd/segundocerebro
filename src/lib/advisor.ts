@@ -6,6 +6,8 @@ import { averageMonthOutflow, forecastSurplus, monthIncome } from "@/lib/finance
  * Consultor: divide a sobra livre do mês entre dívidas, reserva e objetivos, numa ordem fixa
  * e explicável. Tudo é calculado no aparelho, em centavos, sem serviço externo.
  *
+ * A sobra livre é a sobra prevista do Fluxo menos o que já foi guardado no mês (sem margem de segurança).
+ *
  * Ordem de cada mês:
  *  1. dívidas vencidas (só no mês atual, que é o único com data real), depois dívidas com juros muito altos (5% ao mês ou mais);
  *  2. reserva mínima: 1 mês de gastos;
@@ -76,7 +78,6 @@ export interface AdvisorPlan {
   hasData: boolean;
   income: number;
   surplus: number;
-  margin: number;
   alreadySetAside: number;
   free: number;
   allocations: AdvisorAllocation[];
@@ -206,22 +207,21 @@ export interface AdvisorInput {
   banks: Bank[];
   creditors: Creditor[];
   goals: Goal[];
-  safetyMargin: number;
   monthIndex: number;
   now?: Date;
 }
 
-export function buildAdvisorPlan({ months, banks, creditors, goals, safetyMargin, monthIndex, now = new Date() }: AdvisorInput): AdvisorPlan | null {
+export function buildAdvisorPlan({ months, banks, creditors, goals, monthIndex, now = new Date() }: AdvisorInput): AdvisorPlan | null {
   const month = months[monthIndex];
   const period = month ? cashflowPeriod(month) : undefined;
   if (!month || period === undefined) return null;
   const today = dateInSaoPaulo(now);
-  const margin = Math.max(0, cents(safetyMargin));
   const surplus = cents(forecastSurplus(month, banks));
   const income = cents(monthIncome(month));
   const contributed = new Map(goals.map(goal => [goal.id, contributedIn(goal, period)]));
   const alreadySetAside = [...contributed.values()].reduce((sum, value) => sum + value, 0);
-  const free = Math.max(0, surplus - margin - alreadySetAside);
+  /* Sem margem de segurança: a sobra prevista vem do Fluxo, que a pessoa mantém atualizado. */
+  const free = Math.max(0, surplus - alreadySetAside);
   const monthlyCost = cents(averageMonthOutflow(months, banks));
   /* Metas da reserva arredondadas para cima, em reais inteiros. */
   const reserveMin = Math.ceil(monthlyCost * RESERVE_MIN_MONTHS / 100) * 100;
@@ -229,10 +229,10 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, safetyMargin
 
   /* Meses seguintes: o que estiver lançado no Fluxo; sem renda lançada, a média livre dos três últimos meses com renda. */
   const withIncome = months.map(item => ({ period: cashflowPeriod(item), item })).filter(row => row.period !== undefined && row.period <= period && monthIncome(row.item) > 0).sort((a, b) => a.period! - b.period!).slice(-3);
-  const baseline = withIncome.length ? Math.max(0, Math.round(withIncome.reduce((sum, row) => sum + cents(forecastSurplus(row.item, banks)) - margin, 0) / withIncome.length)) : 0;
+  const baseline = withIncome.length ? Math.max(0, Math.round(withIncome.reduce((sum, row) => sum + cents(forecastSurplus(row.item, banks)), 0) / withIncome.length)) : 0;
   const freeFor = (target: number) => {
     const found = months.find(item => cashflowPeriod(item) === target);
-    return found && monthIncome(found) > 0 ? Math.max(0, cents(forecastSurplus(found, banks)) - margin) : baseline;
+    return found && monthIncome(found) > 0 ? Math.max(0, cents(forecastSurplus(found, banks))) : baseline;
   };
 
   const reserveGoal = goals.find(isReserveGoal) ?? null;
@@ -295,8 +295,8 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, safetyMargin
   const hasData = month.incomes.length > 0 || month.expenses.length > 0;
   const tags: AdvisorTag[] = [];
 
-  if (hasData && surplus <= margin) {
-    alerts.push({ id: "sem-sobra", tone: "aviso", text: surplus < 0 ? `${month.month} fecha ${moneyText(reais(-surplus))} no negativo. Antes de guardar, revise as saídas ou adie o que não é essencial.` : "A sobra prevista não passa da sua margem de segurança. Este mês o melhor é proteger o caixa." });
+  if (hasData && surplus <= 0) {
+    alerts.push({ id: "sem-sobra", tone: "aviso", text: surplus < 0 ? `${month.month} fecha ${moneyText(reais(-surplus))} no negativo. Antes de guardar, revise as saídas ou adie o que não é essencial.` : "Este mês não sobra nada. O melhor é proteger o caixa e não assumir novas compras." });
     tags.push("aperto");
   }
   for (const outlook of outlooks) {
@@ -325,11 +325,11 @@ export function buildAdvisorPlan({ months, banks, creditors, goals, safetyMargin
 
   const saving = allocations.filter(entry => entry.kind !== "creditor").reduce((sum, entry) => sum + entry.amount, 0) + alreadySetAside;
   const savingsRate = income > 0 ? saving / income : null;
-  if (savingsRate !== null && savingsRate < 0.1 && hasData && surplus > margin) tags.push("constancia");
+  if (savingsRate !== null && savingsRate < 0.1 && hasData && surplus > 0) tags.push("constancia");
   tags.push("geral");
 
   return {
-    period, hasData, income: reais(income), surplus: reais(surplus), margin: reais(margin), alreadySetAside: reais(alreadySetAside), free: reais(free),
+    period, hasData, income: reais(income), surplus: reais(surplus), alreadySetAside: reais(alreadySetAside), free: reais(free),
     allocations: allocations.map(entry => ({ ...entry, amount: reais(entry.amount) })),
     unallocated: reais(free - allocated),
     outlooks, debts, alerts,

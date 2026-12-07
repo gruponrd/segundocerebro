@@ -13,21 +13,21 @@ const month = (name: string, year: number, income: number, expense: number): Cas
 const months = [month("Dezembro", 2026, 6000, 3000)];
 const goal = (id: string, title: string, target: number, saved: number, extra: Partial<Goal> = {}): Goal => ({ id, title, targetAmount: target, savedAmount: saved, image: "", color: "", ...extra });
 const reserve = goal("r", "Reserva de emergência", 9000, 3000);
-const plan = (goals: Goal[], creditors: Creditor[] = [], margin = 500) => buildAdvisorPlan({ months, banks: [], creditors, goals, safetyMargin: margin, monthIndex: 0, now })!;
+const plan = (goals: Goal[], creditors: Creditor[] = []) => buildAdvisorPlan({ months, banks: [], creditors, goals, monthIndex: 0, now })!;
 
 describe("Consultor", () => {
-  it("a sobra livre é a sobra prevista menos a margem e o que já foi guardado no mês", () => {
+  it("a sobra livre é a sobra prevista menos o que já foi guardado no mês, sem margem", () => {
     const result = plan([reserve, goal("m", "Mudança", 6000, 400, { contributions: [{ period: DEC, amount: 400 }] })]);
     expect(result.surplus).toBe(3000);
     expect(result.alreadySetAside).toBe(400);
-    expect(result.free).toBe(2100);
+    expect(result.free).toBe(2600);
   });
 
   it("mantém o prazo de um objetivo prioritário antes de abater dívida cara", () => {
     const result = plan([reserve, goal("m", "Mudança", 6000, 0, { deadline: DEC + 3, priority: "alta" })], [{ id: "c", name: "Cartão rotativo", totalDebt: 2000, amountPaid: 0, interestRate: 3 }]);
     expect(result.allocations.map(item => [item.name, item.amount, item.step])).toEqual([
       ["Mudança", 1500, "prazo"],
-      ["Cartão rotativo", 1000, "divida-cara"],
+      ["Cartão rotativo", 1500, "divida-cara"],
     ]);
     expect(result.unallocated).toBe(0);
     const outlook = result.outlooks.find(item => item.goal.id === "m")!;
@@ -37,9 +37,10 @@ describe("Consultor", () => {
 
   it("juros de 5% ao mês ou mais vêm antes da reserva mínima, com a economia mensal no motivo", () => {
     const result = plan([goal("c", "CNH", 1600, 0)], [{ id: "a", name: "Alemão", totalDebt: 2600, amountPaid: 0, interestRate: 10 }]);
-    expect(result.allocations[0]).toMatchObject({ name: "Alemão", amount: 2500, step: "juros-altos" });
+    expect(result.allocations[0]).toMatchObject({ name: "Alemão", amount: 2600, step: "juros-altos" });
+    expect(result.allocations[1]).toMatchObject({ kind: "new-reserve", amount: 400, step: "reserva-minima" });
     expect(result.allocations[0].reason).toMatch(/R\$\s10,00 por mês/);
-    expect(result.debts[0].finishPeriod).toBe(DEC + 1);
+    expect(result.debts[0].finishPeriod).toBe(DEC);
   });
 
   it("dívida vencida entra antes de tudo", () => {
@@ -49,7 +50,7 @@ describe("Consultor", () => {
 
   it("sem reserva, o primeiro mês de gastos vai para uma reserva nova", () => {
     const result = plan([goal("v", "Veículo", 40000, 0, { priority: "baixa" })]);
-    expect(result.allocations[0]).toMatchObject({ kind: "new-reserve", amount: 2500, step: "reserva-minima" });
+    expect(result.allocations[0]).toMatchObject({ kind: "new-reserve", amount: 3000, step: "reserva-minima" });
     expect(result.alerts.some(item => item.id === "sem-reserva")).toBe(true);
     expect(result.tags).toContain("reserva");
     expect(result.tags).toContain("consumo");
@@ -59,9 +60,9 @@ describe("Consultor", () => {
     const result = plan([reserve, goal("m", "Mudança", 6000, 1000, { deadline: DEC + 3, priority: "alta", contributions: [{ period: DEC, amount: 1000 }] })]);
     const mudanca = result.allocations.find(item => item.targetId === "m")!;
     /* Parcela de 1.500: 1.000 já guardados, faltam 500 pelo prazo; o restante completa a reserva. */
-    expect(result.free).toBe(1500);
+    expect(result.free).toBe(2000);
     expect(mudanca.amount).toBe(500);
-    expect(result.allocations.find(item => item.targetId === "r")).toMatchObject({ amount: 1000, step: "reserva-completa" });
+    expect(result.allocations.find(item => item.targetId === "r")).toMatchObject({ amount: 1500, step: "reserva-completa" });
     expect(result.outlooks.find(item => item.goal.id === "m")!.alreadyThisMonth).toBe(1000);
   });
 
@@ -75,7 +76,7 @@ describe("Consultor", () => {
   });
 
   it("mês negativo não recomenda guardar", () => {
-    const result = buildAdvisorPlan({ months: [month("Dezembro", 2026, 2000, 3000)], banks: [], creditors: [], goals: [reserve], safetyMargin: 0, monthIndex: 0, now })!;
+    const result = buildAdvisorPlan({ months: [month("Dezembro", 2026, 2000, 3000)], banks: [], creditors: [], goals: [reserve], monthIndex: 0, now })!;
     expect(result.free).toBe(0);
     expect(result.allocations).toEqual([]);
     expect(result.tags[0]).toBe("aperto");

@@ -71,10 +71,17 @@
 .cs-lesson-foot button { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid hsl(var(--primary) / 0.4); color: var(--sc-ink); font-weight: 600; }
 .cs-lesson-foot button:hover { background: hsl(var(--primary) / 0.2); }
 
-.cs-rule { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
-.cs-rule li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; padding: 8px 12px; border-radius: var(--radius-inner); background: var(--sc-inset); font-size: var(--text-sm); }
-.cs-rule-pct { font-family: var(--font-display); font-weight: 700; color: var(--sc-blue-text); }
-.cs-rule strong { font-variant-numeric: tabular-nums; }
+.cs-rule { width: 100%; border-collapse: separate; border-spacing: 0 6px; margin-bottom: var(--space-2); font-size: var(--text-sm); }
+.cs-rule thead th { padding: 0 12px; font-size: var(--text-xs); font-weight: 500; color: var(--sc-ink-2); text-align: right; }
+.cs-rule thead th:first-child { text-align: left; }
+.cs-rule tbody th, .cs-rule tbody td { padding: 9px 12px; background: var(--sc-inset); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-rule tbody th { text-align: left; font-weight: 500; border-radius: var(--radius-inner) 0 0 var(--radius-inner); }
+.cs-rule tbody td { text-align: right; color: var(--sc-ink-2); }
+.cs-rule tbody td:last-child { font-weight: 700; color: var(--sc-ink); border-radius: 0 var(--radius-inner) var(--radius-inner) 0; }
+.cs-rule tbody td.is-ok { color: var(--sc-income); }
+.cs-rule tbody td.is-low { color: var(--sc-warning); }
+.cs-rule-pct { display: inline-block; min-width: 34px; font-family: var(--font-display); font-weight: 700; color: var(--sc-blue-text); }
+.cs-rule-note { margin-bottom: var(--space-2); font-size: var(--text-sm); line-height: 1.55; }
 
 .cs-reserve-figure { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; margin-bottom: var(--space-2); }
 .cs-reserve-figure small { font-size: var(--text-sm); font-weight: 400; color: var(--sc-ink-2); }
@@ -105,3 +112,8 @@
 .cs-debt-end { display: grid; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cs-debt-end small { font-size: var(--text-xs); font-weight: 400; color: var(--sc-ink-2); }
 .cs-need-facts > div:first-child { grid-column: 1 / -1; }
+@media (max-width: 520px) {
+  .cs-rule { font-size: var(--text-xs); }
+  .cs-rule thead th, .cs-rule tbody th, .cs-rule tbody td { padding-left: 7px; padding-right: 7px; }
+  .cs-rule-pct { min-width: 28px; }
+}
