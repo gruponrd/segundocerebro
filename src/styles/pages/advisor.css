@@ -36,7 +36,7 @@
 .cs-chip.is-atrasada, .cs-chip.is-juros-altos, .cs-chip.is-divida-cara, .cs-chip.is-credores { background: hsl(var(--expense) / 0.16); color: var(--sc-expense); }
 .cs-chip.is-prazo, .cs-chip.is-prazo-baixa { background: hsl(var(--primary) / 0.18); color: var(--sc-blue-text); }
 .cs-chip.is-reserva-minima, .cs-chip.is-reserva-completa, .cs-chip.is-decimo { background: hsl(var(--warning) / 0.16); color: var(--sc-warning); }
-.cs-chip.is-objetivo, .cs-chip.is-livre { background: hsl(var(--income) / 0.14); color: var(--sc-income); }
+.cs-chip.is-objetivo, .cs-chip.is-livre, .cs-chip.is-guardar-mais { background: hsl(var(--income) / 0.14); color: var(--sc-income); }
 
 .cs-alerts { display: grid; gap: var(--space-2); }
 .cs-alerts li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-2); padding: 10px 12px; border-radius: var(--radius-inner); background: var(--sc-inset); font-size: var(--text-sm); line-height: 1.5; }

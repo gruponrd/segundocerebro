@@ -18,6 +18,7 @@ import "@/styles/pages/advisor.css";
 const STEP_LABEL: Record<AdvisorStep, string> = {
   "decimo": "Décimo",
   "credores": "Credores",
+  "guardar-mais": "Guardar mais",
   "atrasada": "Vencida",
   "juros-altos": "Juros altos",
   "reserva-minima": "Reserva",
@@ -74,6 +75,7 @@ export default function ConsultorPage() {
   const reachedTenth = Math.round(saved * 100) >= Math.round(tenth * 100);
   const dabasir = plan.mode === "dabasir";
   const paidCreditors = plan.allocations.filter(item => item.kind === "creditor").length;
+  const savedMore = plan.allocations.filter(item => item.step === "guardar-mais").reduce((sum, item) => sum + item.amount, 0);
 
   const register = (item: AdvisorAllocation) => {
     if (item.kind === "goal") store.depositToGoal(item.targetId, item.amount);
@@ -125,14 +127,14 @@ export default function ConsultorPage() {
 
           {/* Recomendação */}
           <section className="sc-panel" aria-labelledby="cs-plan-title">
-            <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>{dabasir ? "Primeiro o décimo, depois os credores, como Dabasir fazia. Cada item diz o porquê." : "Em ordem de prioridade. Cada item diz o porquê."}</p></div></div>
+            <div className="sc-panel-head"><div><h2 id="cs-plan-title">O que fazer com a sobra</h2><p>{dabasir ? "O décimo, os dois décimos dos credores e o que sobrar guardado, como Dabasir fazia. Cada item diz o porquê." : "Em ordem de prioridade. Cada item diz o porquê."}</p></div></div>
             <div className="cs-mode">
               <div className="cs-segment" role="group" aria-label="Forma de dividir a sobra">
                 <button type="button" aria-pressed={!dabasir} onClick={() => setAdvisorMode("padrao")}>Padrão</button>
                 <button type="button" aria-pressed={dabasir} onClick={() => setAdvisorMode("dabasir")}>Modo Dabasir</button>
               </div>
               <p className="sc-note">{dabasir
-                ? `Guarda 10% da renda (${money(tenth)}) antes de tudo e divide o resto entre os credores, na proporção de cada dívida. Quando as dívidas acabam, segue a ordem padrão.`
+                ? `Como nas placas de argila de Dabasir: 10% da renda (${money(tenth)}) guardados antes de tudo, até 20% (${money(Math.round(plan.income * 20) / 100)}) para os credores, divididos na proporção de cada dívida, e o que passar disso também é guardado.`
                 : "Põe cada real onde ele rende mais: juros altos primeiro, depois reserva e prazos."}</p>
             </div>
             {!plan.hasData ? <p className="cs-empty">Lance a renda e as contas de {month.month.toLocaleLowerCase("pt-BR")} no <Link to="/lancamentos" className="sc-text-link">Fluxo</Link> para receber a recomendação.</p>
@@ -246,7 +248,7 @@ export default function ConsultorPage() {
             </table>
             <p className="cs-rule-note">{dabasir
               ? reachedTenth
-                ? `Modo Dabasir ligado: o décimo é guardado primeiro${debtsPaid > 0 ? ` e o resto da sobra vai para os credores${paidCreditors > 1 ? ", dividido na proporção de cada dívida" : ""}` : ""}.`
+                ? `Modo Dabasir ligado: o décimo é guardado primeiro${debtsPaid > 0 ? `, os credores recebem ${money(debtsPaid)}${paidCreditors > 1 ? " na proporção de cada dívida" : ""}` : ""}${savedMore > 0 ? ` e ${money(savedMore)} além do décimo também ficam guardados, como ensina Arkad` : ""}.`
                 : "Modo Dabasir ligado, mas a sobra deste mês não chega ao décimo: tudo o que sobra vai para guardar."
               : reachedTenth
                 ? `Você está guardando ${Math.round((plan.savingsRate ?? 0) * 100)}% da renda, acima do décimo de Dabasir.`
@@ -269,8 +271,10 @@ export default function ConsultorPage() {
             {dabasir ? <ol>
               <li>O décimo: 10% da renda do mês vão para guardar, antes de pagar qualquer pessoa. O que você já guardou no mês conta.</li>
               <li>Dentro do décimo: reserva de {RESERVE_MIN_MONTHS} mês de gastos, parcelas de prazo dos objetivos, reserva completa e os demais objetivos.</li>
-              <li>Os credores: o resto da sobra é dividido entre todas as dívidas, na proporção do que cada uma tem a receber.</li>
-              <li>Sem dívidas, o que sobrar segue a ordem padrão.</li>
+              <li>Os dois décimos dos credores: até 20% da renda, divididos entre todas as dívidas na proporção do que cada uma tem a receber.</li>
+              <li>O que passar disso também é guardado: a parte que é sua não pode ser menos que um décimo, mas pode ser mais.</li>
+              <li>Com tudo guardado, o resto vai aos credores; sem dívidas, segue a ordem padrão.</li>
+              <li>Os sete décimos para viver são as saídas do Fluxo. Se passarem de 70% da renda, aparece um aviso.</li>
             </ol> : <ol>
               <li>Dívidas vencidas, para parar multa e juros de atraso.</li>
               <li>Dívidas com juros muito altos ({VERY_EXPENSIVE_RATE}% ao mês ou mais), como cheque especial e rotativo.</li>
