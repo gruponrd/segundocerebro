@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { careerPeriodLabel, careerProjection, DEFAULT_CAREER_PLAN, normalizeCareerPlan } from "./careerTransition";
+import { careerPeriodLabel, careerProjection, DEFAULT_CAREER_PLAN, fixedCostsFromFlow, normalizeCareerPlan } from "./careerTransition";
 import type { Bank, CashflowMonth } from "@/data/financialData";
 const start = 2026 * 12 + 11;
 /* Sem seguro informado: a saída precisa aguentar 4 meses sem ficar negativa. */
@@ -16,9 +16,11 @@ describe("projeção de mudança de trabalho", () => {
     expect(result.coveredMonths).toBe(4);
     expect(result.first).toMatchObject({ period: start + 3, starting: 10000, lowest: 2000, lowestPeriod: start + 6 });
     expect(result.first?.timeline).toHaveLength(4);
-    expect(result.first?.timeline[0]).toEqual({ period: start + 3, income: 0, insurance: 0, severance: 0, expenses: 2000, estimated: true, installments: 0, balance: 8000 });
+    expect(result.first?.timeline[0]).toEqual({ period: start + 3, income: 0, insurance: 0, severance: 0, expenses: 2000, installments: 0, balance: 8000 });
     expect(result.upcoming.slice(0, 3).map(month => month.amount)).toEqual([0, 0, 1000]);
-    expect(result.upcoming[0]).toEqual({ period: start, amount: 0, expenses: 2000, estimated: true });
+    expect(result.upcoming[0]).toEqual({ period: start, amount: 0, expenses: 2000 });
+    expect(result.fixedCosts).toBeNull();
+    expect(result.monthlyFixed).toBe(2000);
     expect(result.closest).toBeNull();
     expect(careerPeriodLabel(start + 1)).toBe("janeiro de 2027");
     expect(bank).toEqual(before);
@@ -80,30 +82,30 @@ describe("projeção de mudança de trabalho", () => {
     expect(normalizeCareerPlan(oldPlan)).toMatchObject({ savings: 2000, severance: 0 });
   });
 
-  it("usa as saídas lançadas no Fluxo de cada mês e os custos fixos só nos meses sem lançamentos", () => {
+  it("trata cada lançamento manual do Fluxo como custo fixo de todo mês", () => {
     const month = (name: string, year: number, expenses: CashflowMonth["expenses"]): CashflowMonth => ({ month: name, year, incomes: [], expenses });
     const months = [
-      /* Dezembro: 500 já pago não sai de novo. */
-      month("Dezembro", 2026, [{ label: "Luz", amount: 300 }, { label: "Mercado", amount: 500, paid: true }]),
-      month("Janeiro", 2027, [{ label: "Luz", amount: 300 }, { label: "Viagem", amount: 4700 }]),
-      month("Fevereiro", 2027, []),
-      /* Meses passados não entram. */
       month("Novembro", 2026, [{ label: "Antigo", amount: 99999 }]),
+      /* Dezembro, o mês atual: 800 de custos fixos, 500 deles já pagos. */
+      month("Dezembro", 2026, [{ label: "Luz", amount: 300 }, { label: "Aluguel", amount: 500, paid: true }]),
+      /* Meses seguintes, com ou sem lançamentos, usam os mesmos custos fixos. */
+      month("Janeiro", 2027, [{ label: "Luz", amount: 300 }]),
     ];
-    const result = careerProjection(plan, [bank], months, false, start);
-    expect(result.thisMonth).toEqual({ expenses: 300, estimated: false, installments: 0, surplus: 4700 });
-    expect(result.flowUntil).toBe(start + 1);
-    expect(result.upcoming.slice(0, 3)).toEqual([
-      { period: start, amount: 0, expenses: 300, estimated: false },
-      { period: start + 1, amount: 0, expenses: 5000, estimated: false },
-      { period: start + 2, amount: 1000, expenses: 2000, estimated: true },
-    ]);
-    /* Dezembro fecha com 2.000 + 4.700 = 6.700; janeiro trabalhando soma 0; fevereiro soma 2.000. */
-    expect(result.first).toMatchObject({ period: start + 3, starting: 8700 });
-    expect(result.first?.timeline.map(item => item.balance)).toEqual([6700, 4700, 2700, 700]);
-    /* Saindo em janeiro, a viagem de 4.700 cai no primeiro mês sem salário. */
-    const early = careerProjection({ ...plan, savings: 20000 }, [], months, false, start);
-    expect(early.first?.timeline[0]).toMatchObject({ period: start + 1, expenses: 5000, estimated: false });
-    expect(early.first?.timeline[1]).toMatchObject({ expenses: 2000, estimated: true });
+    expect(fixedCostsFromFlow(months, start)).toMatchObject({ period: start, total: 800 });
+    const result = careerProjection({ ...plan, monthlyExpenses: 2000 }, [bank], months, false, start);
+    expect(result.monthlyFixed).toBe(800);
+    expect(result.thisMonth).toEqual({ expenses: 300, installments: 0, surplus: 4700 });
+    expect(result.upcoming.slice(0, 4).map(item => item.expenses)).toEqual([300, 800, 800, 800]);
+    expect(result.upcoming[2]).toEqual({ period: start + 2, amount: 1000, expenses: 800 });
+    /* Dezembro fecha com 2.000 + 4.700 = 6.700; saindo em janeiro: 800, 800 + 1.000, 800, 800. */
+    expect(result.first).toMatchObject({ period: start + 1, starting: 6700 });
+    expect(result.first?.timeline.map(item => item.balance)).toEqual([5900, 4100, 3300, 2500]);
+  });
+
+  it("sem lançamento no mês atual, usa o último mês anterior com lançamentos; sem nenhum, o valor do plano", () => {
+    const month = (name: string, year: number, amount: number): CashflowMonth => ({ month: name, year, incomes: [], expenses: [{ label: "Conta", amount }] });
+    expect(fixedCostsFromFlow([month("Outubro", 2026, 400), month("Novembro", 2026, 600), month("Março", 2027, 900)], start)).toMatchObject({ period: start - 1, total: 600 });
+    expect(fixedCostsFromFlow([month("Março", 2027, 900)], start)).toMatchObject({ period: start + 3, total: 900 });
+    expect(fixedCostsFromFlow([], start)).toBeNull();
   });
 });
