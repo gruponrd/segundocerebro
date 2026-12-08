@@ -14,6 +14,19 @@ export function normalizeCareerPlan(value: unknown): CareerPlan {
 }
 
 const cents = (n: number) => Math.round(n * 100);
+
+export interface CareerMonth { period: number; income: number; severance: number; expenses: number; installments: number; balance: number }
+export interface CareerCandidate { period: number; starting: number; lowest: number; lowestPeriod: number; ending: number; timeline: CareerMonth[] }
+
+/*
+ * Projeção da saída do trabalho.
+ * - O mês atual é um mês de trabalho: entra a renda atual, saem os custos fixos e as parcelas que
+ *   vencem nele (com as atrasadas). "Guardado hoje" é o que já está guardado, sem o salário deste mês.
+ * - Cada mês seguinte é testado como mês de saída: a reserva começa com o acumulado até ali mais a
+ *   rescisão e precisa ficar acima do mínimo nos 12 meses seguintes.
+ * - As parcelas de cartões e empréstimos entram sozinhas, mês a mês, somadas aos custos fixos.
+ * - Faltar dinheiro antes da saída não bloqueia os meses seguintes: vira um aviso à parte.
+ */
 export function careerProjection(plan: CareerPlan, banks: Bank[], withInsurance = false, nowPeriod = saoPauloPeriod()) {
   const scheduled = new Map<number, number>();
   let overdue = 0, unknown = 0;
@@ -30,29 +43,50 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], withInsurance 
       else scheduled.set(period, (scheduled.get(period) ?? 0) + cents(item.installmentAmount));
     }
   }
-  const floor = cents(plan.monthlyExpenses) * plan.reserveMonths;
-  let available = cents(plan.savings);
-  let beforeExitValid = true;
-  const candidates = [] as { period: number; starting: number; lowest: number; ending: number; timeline: { period: number; income: number; severance: number; expenses: number; installments: number; balance: number }[] }[];
+  const installmentsIn = (period: number) => period === nowPeriod ? overdue : scheduled.get(period) ?? 0;
+  const fixed = cents(plan.monthlyExpenses);
+  const floor = fixed * plan.reserveMonths;
+  const workingMonth = (period: number) => cents(plan.currentIncome) - fixed - installmentsIn(period);
+
+  /* Fim do mês atual, ainda trabalhando. */
+  let available = cents(plan.savings) + workingMonth(nowPeriod);
+  let employedLow = { period: nowPeriod, balance: available };
+  const candidates: CareerCandidate[] = [];
+  let best: CareerCandidate | null = null;
   for (let offset = 1; offset <= 36; offset++) {
     const exit = nowPeriod + offset;
     const starting = available + cents(plan.severance);
-    let balance = starting, lowest = starting;
-    const timeline: { period: number; income: number; severance: number; expenses: number; installments: number; balance: number }[] = [];
+    let balance = starting, lowest = starting, lowestPeriod = exit;
+    const timeline: CareerMonth[] = [];
     for (let post = 0; post < 12; post++) {
       const benefitWindow = withInsurance && post >= plan.insuranceDelay && post < plan.insuranceDelay + plan.insuranceInstallments;
       // A hypothetical benefit is never combined with income from the new activity.
       const income = benefitWindow ? cents(plan.insuranceAmount) : post >= plan.newIncomeDelay ? cents(plan.newIncome) : 0;
-      const installments = (scheduled.get(exit + post) ?? 0) + (offset === 1 && post === 0 ? overdue : 0);
-      balance += income - cents(plan.monthlyExpenses) - installments;
-      lowest = Math.min(lowest, balance);
+      const installments = installmentsIn(exit + post);
+      balance += income - fixed - installments;
+      if (balance < lowest) { lowest = balance; lowestPeriod = exit + post; }
       timeline.push({ period: exit + post, income: income / 100, severance: post === 0 ? plan.severance : 0, expenses: plan.monthlyExpenses, installments: installments / 100, balance: balance / 100 });
     }
-    if (beforeExitValid && unknown === 0 && lowest >= floor) candidates.push({ period: exit, starting: starting / 100, lowest: lowest / 100, ending: balance / 100, timeline });
-    available += cents(plan.currentIncome) - cents(plan.monthlyExpenses) - (scheduled.get(exit) ?? 0) - (offset === 1 ? overdue : 0);
-    if (available < 0) beforeExitValid = false;
+    const candidate = { period: exit, starting: starting / 100, lowest: lowest / 100, lowestPeriod, ending: balance / 100, timeline };
+    if (unknown === 0 && lowest >= floor) candidates.push(candidate);
+    if (!best || lowest / 100 > best.lowest) best = candidate;
+    available += workingMonth(exit);
+    if (available < employedLow.balance) employedLow = { period: exit, balance: available };
   }
-  return { first: candidates[0] ?? null, reserveTarget: floor / 100, overdue: overdue / 100, unknown };
+  const upcoming = Array.from({ length: 12 }, (_, index) => ({ period: nowPeriod + index, amount: installmentsIn(nowPeriod + index) / 100 }));
+  const first = candidates[0] ?? null;
+  return {
+    first,
+    reserveTarget: floor / 100,
+    overdue: overdue / 100,
+    unknown,
+    /** Parcelas de cartões e empréstimos dos próximos 12 meses, a partir do mês atual (com as atrasadas). */
+    upcoming,
+    /** Sem mês possível: a saída que chega mais perto, onde a reserva fica mais baixa e quanto falta. */
+    closest: !first && best ? { period: best.period, lowest: best.lowest, lowestPeriod: best.lowestPeriod, shortfall: (floor - Math.round(best.lowest * 100)) / 100, timeline: best.timeline } : null,
+    /** Continuando no trabalho: o mês em que o guardado fica mais baixo, se ficar negativo. */
+    employedShortfall: employedLow.balance < 0 ? { period: employedLow.period, balance: employedLow.balance / 100 } : null,
+  };
 }
 export function careerPeriodLabel(period: number) {
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(Math.floor(period / 12), period % 12, 1)));
