@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, BookOpen, Check, Footprints, LockKeyhole, Plus, Sparkles, Target, Wallet, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, Flag, Footprints, LockKeyhole, Plus, Sparkles, Target, Wallet, Zap } from "lucide-react";
 import { journeyToday, validJourneyDate } from "@/lib/lifeGameDates";
 import { isAccountPreview, isDesignPreview } from "@/lib/previewMode";
 import "./lifegame.css";
@@ -116,7 +116,10 @@ export default function LifeGameMissions({ userId }: { userId: string }) {
   return <main className="life-missions">
     <div className="life-missions-heading">
       <h1>Life Game</h1>
-      <Link to="/lifegame/jornada"><ArrowLeft size={16} aria-hidden /> Minha jornada</Link>
+      <div className="life-heading-links">
+        <Link to="/lifegame/trilha"><Flag size={16} aria-hidden /> Trilha sem apostas</Link>
+        <Link to="/lifegame/jornada"><ArrowLeft size={16} aria-hidden /> Minha jornada</Link>
+      </div>
     </div>
     <section className="life-xp" aria-labelledby="life-level-title">
       <div className="life-xp-level">

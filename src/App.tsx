@@ -35,6 +35,7 @@ const InicioPage = lazy(() => import("./pages/Inicio"));
 const AnalysisPreview = lazy(() => import("./pages/analysis-preview/AnalysisPreview"));
 const LifeGamePage = lazy(() => import("./pages/LifeGame"));
 const LifeGameMissions = lazy(() => import("./pages/lifegame/LifeGameMissions"));
+const BetFreeTrail = lazy(() => import("./pages/lifegame/BetFreeTrail"));
 const DesejosPage = lazy(() => import("./pages/Desejos"));
 const AuthPage = lazy(() => import("./pages/Auth"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
@@ -134,6 +135,7 @@ function AppRoutes() {
             <Route path="/planos/simulador" element={<SimuladorPage />} />
             <Route path="/lifegame" element={<LifeGameMissions key={user.id} userId={user.id} />} />
             <Route path="/lifegame/jornada" element={<LifeGamePage />} />
+            <Route path="/lifegame/trilha" element={<BetFreeTrail key={user.id} />} />
             <Route path="/mais" element={<MaisPage />} />
             <Route path="/mais/integracoes" element={<IntegracoesPage />} />
             {Object.entries(LEGACY_ROUTES).map(([from, to]) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}

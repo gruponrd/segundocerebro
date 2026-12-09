@@ -19,6 +19,7 @@
 .life-missions-heading h1 { font-size: 32px; line-height: 1.12; letter-spacing: -.035em; }
 .life-panel-heading p { font-size: 13px; color: var(--life-muted); margin-top: 4px; }
 .life-missions-heading a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--life-accent); font-size: 13px; }
+.life-heading-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
 .life-missions-heading a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .life-xp {

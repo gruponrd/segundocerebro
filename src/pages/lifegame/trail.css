@@ -1,0 +1,127 @@
+/* Trilha sem apostas: usa as variáveis de cor de .life-missions. */
+.life-trail-page { --life-trail-walk: var(--life-green); }
+.life-trail-links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+
+.life-trail-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 28px;
+  padding: 18px 22px;
+  margin-bottom: 16px;
+  border: 1px solid color-mix(in srgb, var(--life-green) 36%, var(--life-line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--life-green) 8%, var(--life-card));
+}
+.life-trail-summary > div { display: flex; align-items: baseline; gap: 8px; }
+.life-trail-days { font-size: 44px; line-height: 1; letter-spacing: -.04em; color: var(--life-green); font-variant-numeric: tabular-nums; }
+.life-trail-summary > div span { font-size: 15px; color: var(--life-muted); }
+.life-trail-summary dl { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 26px; margin: 0; }
+.life-trail-summary dt { font-size: 11px; color: var(--life-muted); text-transform: uppercase; letter-spacing: .06em; }
+.life-trail-summary dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.life-trail-summary > p { grid-column: 1 / -1; font-size: 14px; color: var(--life-muted); }
+.life-trail-summary > p strong { color: var(--life-ink); }
+
+.life-trail-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); align-items: start; gap: 14px; }
+.life-trail-map, .life-trail-detail, .life-trail-empty { min-width: 0; padding: 18px; border: 1px solid var(--life-line); border-radius: 14px; background: var(--life-card); }
+
+.life-trail-canvas { position: relative; margin: 4px auto 0; max-width: 560px; }
+.life-trail-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.life-trail-road { fill: none; stroke: var(--life-line); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 2 9; }
+.life-trail-walked { fill: none; stroke: var(--life-trail-walk); stroke-width: 6; stroke-linecap: round; }
+
+.life-trail-node { position: absolute; width: 0; height: 0; }
+.life-trail-dot {
+  position: absolute; left: -23px; top: -23px;
+  display: grid; place-items: center; width: 46px; height: 46px;
+  border-radius: 50%; border: 2px solid var(--life-line);
+  background: var(--life-card); color: var(--life-muted);
+  font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+button.life-trail-dot:hover { transform: scale(1.06); }
+.life-trail-node.is-start .life-trail-dot { color: var(--life-accent); border-color: color-mix(in srgb, var(--life-accent) 50%, var(--life-line)); }
+.life-trail-node.is-reached .life-trail-dot { color: hsl(var(--background)); background: var(--life-trail-walk); border-color: var(--life-trail-walk); }
+.life-trail-node.is-next .life-trail-dot { color: var(--life-gold); border-color: var(--life-gold); background: color-mix(in srgb, var(--life-gold) 14%, var(--life-card)); }
+.life-trail-node.is-selected .life-trail-dot { box-shadow: 0 0 0 4px hsl(var(--background)), 0 0 0 6px var(--life-accent); }
+.life-trail-watch { position: absolute; right: -4px; top: -4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: hsl(var(--chart-4)); color: hsl(var(--background)); }
+
+.life-trail-label {
+  position: absolute; top: -21px; display: grid; gap: 2px; width: min(46vw, 190px);
+  padding: 2px 0; text-align: left; line-height: 1.25; background: none; border: 0; color: inherit; cursor: pointer;
+}
+.life-trail-label.is-right { left: 34px; }
+.life-trail-label.is-left { right: 34px; text-align: right; }
+.life-trail-label strong { font-size: 14px; }
+.life-trail-label small { font-size: 12px; color: var(--life-muted); font-variant-numeric: tabular-nums; }
+.life-trail-node.is-reached .life-trail-label small { color: var(--life-green); }
+.life-trail-node.is-next .life-trail-label small { color: var(--life-gold); font-weight: 600; }
+.life-trail-node.is-ahead .life-trail-label strong { color: var(--life-muted); }
+
+.life-trail-marker { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.life-trail-marker::before {
+  content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--life-accent); border: 3px solid hsl(var(--background));
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--life-accent) 60%, transparent);
+  animation: life-trail-pulse 2s ease-out infinite;
+}
+.life-trail-marker span {
+  position: absolute; left: 50%; top: -38px; transform: translateX(-50%);
+  padding: 2px 8px; border-radius: 999px; background: var(--life-accent); color: hsl(var(--background));
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+@keyframes life-trail-pulse { 70% { box-shadow: 0 0 0 12px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .life-trail-marker::before { animation: none; } .life-trail-dot { transition: none; } }
+
+.life-trail-detail { position: sticky; top: 88px; display: grid; gap: 10px; }
+.life-trail-eyebrow { font-size: 12px; color: var(--life-muted); text-transform: uppercase; letter-spacing: .06em; }
+.life-trail-detail h2 { font-size: 24px; letter-spacing: -.03em; line-height: 1.15; }
+.life-trail-status { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.life-trail-status.is-reached { color: var(--life-green); }
+.life-trail-status.is-next { color: var(--life-gold); }
+.life-trail-status.is-ahead { color: var(--life-muted); }
+.life-trail-progress { appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: var(--life-soft); accent-color: var(--life-gold); }
+.life-trail-progress::-webkit-progress-bar { background: var(--life-soft); }
+.life-trail-progress::-webkit-progress-value { background: var(--life-gold); }
+.life-trail-progress::-moz-progress-bar { background: var(--life-gold); }
+.life-trail-text { font-size: 14px; line-height: 1.5; }
+.life-trail-watch-box { display: flex; gap: 9px; padding: 11px 12px; border-radius: 10px; background: hsl(var(--chart-4) / .1); border: 1px solid hsl(var(--chart-4) / .35); color: var(--life-ink); font-size: 13px; line-height: 1.45; }
+.life-trail-watch-box svg { flex: none; margin-top: 2px; color: var(--life-gold); }
+.life-trail-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.life-trail-nav button:disabled { opacity: .45; cursor: not-allowed; }
+
+.life-trail-empty { display: grid; justify-items: start; gap: 10px; max-width: 620px; }
+.life-trail-empty svg { color: var(--life-green); }
+.life-trail-empty h2 { font-size: 21px; letter-spacing: -.02em; }
+.life-trail-empty p { color: var(--life-muted); font-size: 14px; line-height: 1.5; }
+.life-trail-empty .life-primary { padding-inline: 16px; }
+
+@media (max-width: 860px) {
+  .life-trail-layout { grid-template-columns: minmax(0, 1fr); }
+  .life-trail-summary { grid-template-columns: minmax(0, 1fr); }
+  .life-trail-summary dl { justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .life-trail-label { width: 38vw; }
+  .life-trail-label strong { font-size: 13px; }
+}
+
+/* Detalhe junto ao marco, só no celular. */
+.life-trail-callout { display: none; }
+@media (max-width: 860px) {
+  .life-trail-detail { display: none; }
+  .life-trail-callout {
+    position: absolute; left: 0; right: 0; z-index: 3;
+    display: grid; gap: 9px; padding: 16px 16px 14px;
+    border: 1px solid color-mix(in srgb, var(--life-accent) 40%, var(--life-line)); border-radius: 14px;
+    background: var(--life-card); box-shadow: 0 14px 34px hsl(var(--background) / .8);
+    scroll-margin-bottom: 96px;
+  }
+  .life-trail-callout h2 { font-size: 21px; letter-spacing: -.02em; line-height: 1.15; padding-right: 36px; }
+  .life-trail-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--life-muted); }
+  .life-trail-close:hover { background: var(--life-soft); color: var(--life-ink); }
+}
+@media (max-width: 860px) {
+  /* O detalhe dos últimos marcos passa do fim da trilha: abre espaço para ele. */
+  .life-trail-canvas.has-end-callout { margin-bottom: 250px; }
+}
