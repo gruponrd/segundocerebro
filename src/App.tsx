@@ -28,6 +28,7 @@ const SimuladorPage = lazy(() => import("./pages/Simulador"));
 const GoalsPage = lazy(() => import("./pages/Goals"));
 const ConsultorPage = lazy(() => import("./pages/Consultor"));
 const RendaPage = lazy(() => import("./pages/Renda"));
+const FaturamentoPage = lazy(() => import("./pages/Faturamento"));
 const DividaPage = lazy(() => import("./pages/Divida"));
 const CartoesNovoPage = lazy(() => import("./pages/CartoesNovo"));
 /* Início da proposta A: só aparece na prévia de design. */
@@ -126,6 +127,7 @@ function AppRoutes() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/lancamentos" element={<AnalysisPreview />} />
             <Route path="/lancamentos/renda" element={<RendaPage />} />
+            <Route path="/faturamento" element={<FaturamentoPage />} />
             <Route path="/cartoes" element={<CartoesNovoPage />} />
             <Route path="/cartoes/dividas" element={<DividaPage />} />
             <Route path="/planos" element={<GoalsPage />} />

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CreditCard, Ellipsis, Gamepad2, House, Target, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CreditCard, Ellipsis, Gamepad2, House, Target, TrendingUp, type LucideIcon } from "lucide-react";
 
 export interface SectionTab { path: string; label: string; /** Mostrado só quando a condição for atendida (ex.: integração ativa). */ when?: "telegram-active" }
 export interface AppSection { id: string; path: string; label: string; short: string; icon: LucideIcon; description: string; tabs?: SectionTab[] }
@@ -8,6 +8,7 @@ export const SECTIONS: AppSection[] = [
   { id: "inicio", path: "/", label: "Início", short: "Início", icon: House, description: "Resumo do mês" },
   { id: "lancamentos", path: "/lancamentos", label: "Lançamentos", short: "Fluxo", icon: ArrowLeftRight, description: "Entradas, saídas, vencimentos e renda fixa",
     tabs: [{ path: "/lancamentos", label: "Fluxo do mês" }, { path: "/lancamentos/renda", label: "Renda fixa" }] },
+  { id: "faturamento", path: "/faturamento", label: "Faturamento", short: "Meta", icon: TrendingUp, description: "Meta de faturamento do ano" },
   { id: "cartoes", path: "/cartoes", label: "Cartões e dívidas", short: "Cartões", icon: CreditCard, description: "Cartões, parcelas, credores e plano de quitação",
     tabs: [{ path: "/cartoes", label: "Cartões" }, { path: "/cartoes/dividas", label: "Dívidas" }] },
   { id: "planos", path: "/planos", label: "Planos", short: "Planos", icon: Target, description: "Objetivos, consultor, desejos e simulações",

@@ -8,7 +8,6 @@ import { incomeTotals } from "@/lib/incomeSources";
 import { FINANCE_TERMS } from "@/lib/financeCalculations";
 import { PageHeader } from "@/components/PageHeader";
 import { IdealIncomeCard } from "@/components/IdealIncomeCard";
-import { AnnualIncomeDashboard } from "@/components/AnnualIncomeDashboard";
 
 /** Renda fixa cadastrada: base de planejamento. O que entra em cada mês fica no Fluxo (Renda do mês). */
 export default function RendaPage() {
@@ -48,7 +47,7 @@ export default function RendaPage() {
 
       <IdealIncomeCard />
 
-      <AnnualIncomeDashboard />
+      <p className="sc-note">A meta de faturamento do ano e o total recebido ficam em <Link to="/faturamento" className="text-primary underline underline-offset-2">Faturamento</Link>.</p>
     </div>
   );
 }

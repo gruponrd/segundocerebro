@@ -438,12 +438,12 @@
   .sc-tabs { margin-top: 0; gap: var(--space-4); }
   .page-container { padding: var(--space-4) var(--space-4) var(--space-6); }
   .sc-tabbar {
-    position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    position: fixed; inset: auto 0 0 0; z-index: 40; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
     height: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
     background: hsl(var(--background) / 0.94); backdrop-filter: blur(12px); border-top: 1px solid var(--sc-line);
   }
-  .sc-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--sc-ink-2); font-size: 10.5px; font-weight: 500; letter-spacing: -0.01em; }
-  .sc-tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
+  .sc-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; color: var(--sc-ink-2); font-size: 10px; font-weight: 500; letter-spacing: -0.01em; }
+  .sc-tabbar a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 1px; }
   .sc-tabbar a.active { color: var(--sc-ink); }
   .sc-tabbar a.active svg { color: var(--sc-blue-text); }
 }

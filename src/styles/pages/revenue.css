@@ -1,0 +1,101 @@
+/*
+ * Faturamento: segue a linguagem de Cartões (cards-preview.css) e só acrescenta o que é próprio daqui.
+ * Três estados do dinheiro, com a mesma marca em toda a tela:
+ *   confirmado  destaque cheio
+ *   lançado     destaque listrado (está no Fluxo, falta confirmar)
+ *   estimado    contorno (ainda não existe no Fluxo)
+ */
+.rv-page { --rv-hatch: repeating-linear-gradient(135deg, var(--cz-accent) 0 3px, color-mix(in srgb, var(--cz-accent) 28%, transparent) 3px 7px); }
+
+/* Topo */
+.rv-hero-main { flex: 1 1 420px; min-width: 0; max-width: 620px; }
+.rv-ruler { position: relative; margin-top: 16px; }
+.rv-ruler-bar { display: flex; height: 12px; border-radius: 12px; overflow: hidden; background: var(--sc-inset); }
+.rv-ruler-bar i { display: block; flex-shrink: 0; transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.rv-ruler-bar .is-confirmed { background: var(--cz-accent); }
+.rv-ruler-bar .is-pending { background: var(--rv-hatch); }
+.rv-ruler-bar .is-estimated { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cz-accent) 45%, transparent); border-radius: 0 12px 12px 0; }
+/* A meta é a linha que a barra precisa alcançar; "hoje" é o esperado até o último mês fechado. */
+.rv-ruler-goal, .rv-ruler-today { position: absolute; top: -5px; bottom: -5px; width: 0; }
+.rv-ruler-goal { border-left: 2px solid var(--sc-ink); transform: translateX(-2px); }
+.rv-ruler-today { border-left: 1.5px dashed var(--sc-ink-2); }
+.rv-split-rows > span { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; font-size: 13px; color: var(--sc-ink-2); }
+.rv-split-rows > span strong { color: var(--sc-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv-page .cz-dot { background: var(--cz-accent); }
+.rv-page .cz-dot.is-pending { background: var(--rv-hatch); }
+.rv-page .cz-dot.is-estimated { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cz-accent) 60%, transparent); }
+
+/* Sem meta: a pergunta é o destaque */
+.rv-ask h2 { margin-top: 4px; font-size: clamp(30px, 3.6vw, 44px); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; max-width: 18ch; }
+.rv-ask .cz-sub { max-width: 56ch; line-height: 1.55; margin-top: 10px; }
+.rv-ask .cz-sub strong { color: var(--sc-ink); font-weight: 600; }
+.rv-ask-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.rv-ask-field { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 320px; min-height: 48px; padding: 0 6px 0 18px; border-radius: 999px; background: var(--sc-panel); border: 1px solid var(--sc-line); }
+.rv-ask-field:focus-within { border-color: var(--cz-accent); }
+.rv-ask-field > span { font-family: var(--font-display); font-size: 18px; color: var(--sc-ink-2); }
+.rv-ask-field input { height: 44px; border: 0; background: transparent; padding: 0; font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; box-shadow: none; }
+.rv-ask-field input:focus-visible { outline: none; box-shadow: none; }
+.rv-accent-pill {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 10px; border-radius: 999px;
+  background: var(--cz-accent); color: var(--cz-accent-ink); font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.rv-accent-pill svg { width: 30px; height: 30px; padding: 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.rv-accent-pill:hover:not(:disabled) { filter: brightness(1.05); }
+.rv-accent-pill:disabled, .rv-page .cz-actions > button:disabled { opacity: 0.5; }
+.rv-error { margin-top: 8px; font-size: 13px; color: var(--sc-expense); }
+
+/* Ações: ano em pílula, ajustar meta (destaque) e atalho para o Fluxo */
+.rv-actions { align-items: center; }
+.rv-year { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px; border-radius: 999px; background: var(--sc-panel); }
+.rv-year > span { min-width: 44px; text-align: center; font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv-year button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: var(--sc-ink-2); }
+.rv-year button:hover:not(:disabled) { background: var(--sc-inset); color: var(--sc-ink); }
+.rv-year button:disabled { opacity: 0.3; }
+
+/* Gráfico */
+.rv-month-detail { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--sc-ink-2); }
+.rv-month-detail strong { color: var(--sc-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rv-goal-line { stroke: var(--sc-ink-2); stroke-width: 1.5; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; }
+.rv-page .rv-months { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.rv-page .rv-months button { font-size: 12.5px; }
+.rv-chart-key { display: flex; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--sc-ink-2); }
+.rv-chart-key i { display: inline-block; width: 14px; margin-right: -8px; vertical-align: middle; }
+.rv-chart-key i.is-line { height: 2.5px; border-radius: 2px; background: var(--cz-accent); }
+.rv-chart-key i.is-goal { height: 0; border-top: 1.5px dashed var(--sc-ink-2); }
+
+.rv-table { margin-top: 12px; font-size: 13px; }
+.rv-table summary { cursor: pointer; width: fit-content; font-size: 12.5px; font-weight: 500; color: var(--sc-ink-2); }
+.rv-table summary:hover { color: var(--sc-ink); }
+.rv-table table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rv-table th, .rv-table td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--sc-line); font-weight: 400; }
+.rv-table th[scope="row"], .rv-table thead th:first-child { text-align: left; }
+.rv-table thead th { font-size: 12px; color: var(--sc-ink-2); }
+
+/* Lista clara: entradas a confirmar */
+.rv-confirm-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.rv-confirm-list .rv-received {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; width: auto; min-height: 34px; padding: 0 14px 0 10px; border-radius: 999px;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 13px; font-weight: 600;
+}
+.rv-confirm-list .rv-received:hover:not(:disabled) { opacity: 0.88; }
+.rv-confirm-list .rv-received:disabled { opacity: 0.4; }
+.rv-received:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Diálogo da meta */
+.rv-mode { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--sc-inset); border: 1px solid var(--sc-line); width: fit-content; }
+.rv-mode button { padding: 6px 14px; border-radius: 999px; font-size: var(--text-sm); color: var(--sc-ink-2); }
+.rv-mode button[aria-checked="true"] { background: var(--sc-panel); color: var(--sc-ink); box-shadow: 0 0 0 1px var(--sc-line-strong); }
+.rv-field { display: grid; gap: 6px; font-size: var(--text-sm); }
+.rv-field small { font-size: var(--text-xs); color: var(--sc-ink-2); }
+.rv-month-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+
+@media (prefers-reduced-motion: reduce) { .rv-ruler-bar i { transition: none; } }
+
+@media (max-width: 640px) {
+  .rv-actions { flex-wrap: wrap; }
+  .rv-page .cz-actions > .rv-year { flex: 0 0 auto; }
+  .rv-ask-field { max-width: none; }
+  .rv-accent-pill { flex: 1; justify-content: center; }
+  .rv-page .rv-months button { font-size: 11px; padding: 0; }
+  .rv-month-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

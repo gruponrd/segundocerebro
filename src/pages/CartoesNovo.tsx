@@ -15,6 +15,7 @@ import { BankDetailSheet } from "@/components/BankDetailSheet";
 import type { Bank } from "@/data/financialData";
 import { cn } from "@/lib/utils";
 import { cardColorFor } from "@/data/cardColors";
+import { smoothPath } from "@/lib/smoothPath";
 import "@/styles/pages/cards-preview.css";
 
 /**
@@ -58,21 +59,6 @@ function Money({ value, className }: { value: number; className?: string }) {
     <span className="sr-only">{money(value)}</span>
     <span aria-hidden><small>{value < 0 ? "−" : ""}R$</small>{int}<small>,{dec}</small></span>
   </span>;
-}
-
-/** Curva monotônica (Fritsch–Carlson): suave e sem passar abaixo de zero entre dois pontos. */
-function smoothPath(points: { x: number; y: number }[]) {
-  if (points.length < 2) return "";
-  const n = points.length;
-  const dx = points.slice(1).map((p, i) => p.x - points[i].x);
-  const slope = points.slice(1).map((p, i) => (p.y - points[i].y) / dx[i]);
-  const m = points.map((_, i) => i === 0 ? slope[0] : i === n - 1 ? slope[n - 2] : slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2);
-  let d = `M${points[0].x},${points[0].y}`;
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d += ` C${points[i].x + h},${points[i].y + m[i] * h} ${points[i + 1].x - h},${points[i + 1].y - m[i + 1] * h} ${points[i + 1].x},${points[i + 1].y}`;
-  }
-  return d;
 }
 
 function dayMonth(date: string) {
