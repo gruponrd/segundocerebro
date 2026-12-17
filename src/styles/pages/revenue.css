@@ -63,7 +63,8 @@
 .rv-chart-key i.is-line { height: 2.5px; border-radius: 2px; background: var(--cz-accent); }
 .rv-chart-key i.is-goal { height: 0; border-top: 1.5px dashed var(--sc-ink-2); }
 
-.rv-table { margin-top: 12px; font-size: 13px; }
+/* A tabela rola dentro do cartão quando não cabe (cinco colunas de valores no celular). */
+.rv-table { margin-top: 12px; font-size: 13px; max-width: 100%; overflow-x: auto; }
 .rv-table summary { cursor: pointer; width: fit-content; font-size: 12.5px; font-weight: 500; color: var(--sc-ink-2); }
 .rv-table summary:hover { color: var(--sc-ink); }
 .rv-table table { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -98,4 +99,6 @@
   .rv-accent-pill { flex: 1; justify-content: center; }
   .rv-page .rv-months button { font-size: 11px; padding: 0; }
   .rv-month-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rv-table { font-size: 12px; }
+  .rv-table th, .rv-table td { padding: 6px 3px; white-space: nowrap; }
 }
