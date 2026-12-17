@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowUpRight, Brain, Zap, Shield, Flame, Sparkles, RotateCcw, Calendar, Skull, Building2, Cpu, Heart, BookOpen, Factory, TreePine, Check, CircleDashed, Compass, Flag, Gauge, LockKeyhole, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Brain, Zap, Shield, Flame, Sparkles, RotateCcw, Calendar, Skull, Building2, Cpu, Heart, BookOpen, Factory, TreePine, Check, CircleDashed, Compass, Flag, Gauge, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
@@ -99,12 +99,6 @@ const MILESTONES: Milestone[] = [
   { day: 180, eyebrow: "seis meses",   title: "Integração",        detail: "Novos circuitos já sustentam uma vida mais estável.", icon: Flag, tone: "amber" },
   { day: 365, eyebrow: "um ano",       title: "Autoria da jornada", detail: "Você não está apenas resistindo: está escolhendo.", icon: Sparkles, tone: "violet" },
 ];
-
-const MILESTONE_TONES: Record<Milestone["tone"], string> = {
-  teal: "border-cyan-400/25 bg-cyan-400/10 text-cyan-300",
-  amber: "border-amber-400/25 bg-amber-400/10 text-amber-300",
-  violet: "border-violet-400/25 bg-violet-400/10 text-violet-300",
-};
 
 // ============ HELPERS ============
 
@@ -502,54 +496,6 @@ export default function NeuroRecoveryPage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* Milestone map */}
-        <Card className="glass-card overflow-hidden border-primary/15 bg-gradient-to-br from-primary/[0.06] via-transparent to-violet-500/[0.04]">
-          <CardHeader>
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Flag className="w-5 h-5 text-primary" /> Mapa da jornada
-                </CardTitle>
-                <CardDescription>Capítulos visíveis para você perceber o caminho, sem transformar recuperação em competição.</CardDescription>
-              </div>
-              <div className="text-right">
-                <div className="text-3xl font-black text-primary leading-none tabular-nums">
-                  {unlockedMilestonesCount}<span className="text-muted-foreground/60 text-lg">/{MILESTONES.length}</span>
-                </div>
-                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">atravessados</div>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {MILESTONES.map((milestone) => {
-                const unlocked = days >= milestone.day;
-                const Icon = milestone.icon;
-                return (
-                  <div key={milestone.day} className={cn(
-                    "card-inset group relative min-h-[148px] rounded-2xl border p-3 transition-all duration-300",
-                    unlocked ? "border-primary/25 bg-primary/[0.04] hover:-translate-y-1 hover:bg-primary/[0.08]" : "border-border/60 bg-secondary/20 opacity-60"
-                  )}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className={cn("flex h-9 w-9 items-center justify-center rounded-xl border", unlocked ? MILESTONE_TONES[milestone.tone] : "border-border bg-muted/40 text-muted-foreground")}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      {unlocked ? <Check className="mt-1 h-3.5 w-3.5 text-emerald-400" /> : <LockKeyhole className="mt-1 h-3.5 w-3.5 text-muted-foreground" />}
-                    </div>
-                    <div className="mt-4">
-                      <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{milestone.eyebrow}</p>
-                      <p className={cn("mt-1 text-xs font-bold leading-tight", unlocked ? "text-foreground" : "text-muted-foreground")}>
-                        {milestone.title}
-                      </p>
-                      <p className="mt-2 text-[10px] text-muted-foreground">Dia {milestone.day}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
 
         <p className="text-center text-xs text-muted-foreground italic pb-6">
           Aviso: este app é uma ferramenta motivacional. Não substitui acompanhamento profissional. Se precisar de ajuda: CVV 188.
