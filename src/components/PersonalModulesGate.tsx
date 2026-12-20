@@ -8,6 +8,8 @@ import type { Json } from "@/integrations/supabase/types";
 import { LifeGameConflictResolver } from "./LifeGameConflictResolver";
 import { WorkspaceLoading } from "./WorkspaceLoading";
 
+// Modules whose hooks reread their storage on a "storage" event, so a newer cloud copy can be applied while they are open.
+const LIVE_RELOAD_KEYS: readonly ModuleKey[] = ["neuro-recovery-v1"];
 const labels: Record<ModuleKey, string> = { fin_wishes_v1: "Desejos", fin_dreamboard: "Dream Board", "neuro-recovery-v1": "LifeGame", "routine-store-v1": "Rotina", "payment-session-income-map-v1": "Datas de pagamentos" };
 
 export function PersonalModulesGate({ children }: { children: ReactNode }) {
@@ -15,6 +17,7 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
   const userId = user?.id;
   const [ready, setReady] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ModuleKey[]>([]);
+  const [updates, setUpdates] = useState<ModuleKey[]>([]);
   const [offline, setOffline] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -26,6 +29,7 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
     const timeout = window.setTimeout(() => { if (active && !initialized) { active = false; setOffline(true); setReady(id); } }, 12000);
     const pending = new Set<ModuleKey>();
     const conflictKeys = new Set<ModuleKey>();
+    const updateKeys = new Set<ModuleKey>();
     const checkpointKey = (key: ModuleKey) => `fin_module_sync_${id}_${key}`;
     const saveCheckpoint = (key: ModuleKey, digest: string) => localStorage.setItem(checkpointKey(key), digest);
     const reconcile = async (key: ModuleKey) => {
@@ -39,17 +43,20 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
       const remoteHash = remoteRaw === null ? null : await moduleDigest(remoteRaw);
       if (!active) return;
       const decision = decideModuleSync(localHash, remoteHash, localStorage.getItem(checkpointKey(key)));
-      if (decision === "conflict") { conflictKeys.add(key); return; }
-      if (decision === "equal") { if (localHash) saveCheckpoint(key, localHash); conflictKeys.delete(key); return; }
-      if (decision === "empty") { conflictKeys.delete(key); return; }
+      if (decision === "conflict") { conflictKeys.add(key); updateKeys.delete(key); return; }
+      if (decision === "equal") { if (localHash) saveCheckpoint(key, localHash); conflictKeys.delete(key); updateKeys.delete(key); return; }
+      if (decision === "empty") { conflictKeys.delete(key); updateKeys.delete(key); return; }
       if (decision === "download") {
-        // Mounted modules hold their own state. Never replace their storage behind
-        // those components; a reload will hydrate the newer copy before mounting.
-        if (initialized) { conflictKeys.add(key); return; }
+        // This device is unchanged since the last sync, so the cloud copy is simply newer.
+        // Mounted modules hold their own state: only those that reread storage on a
+        // "storage" event take it while open; the others ask for a reload, which hydrates
+        // the newer copy before mounting.
+        conflictKeys.delete(key);
+        if (initialized && !LIVE_RELOAD_KEYS.includes(key)) { updateKeys.add(key); return; }
         if (localStorage.getItem(storageKey) !== localRaw) { pending.add(key); return; }
         localStorage.setItem(storageKey, remoteRaw!);
         saveCheckpoint(key, remoteHash!);
-        conflictKeys.delete(key);
+        updateKeys.delete(key);
         window.dispatchEvent(new StorageEvent("storage", { key: storageKey }));
         return;
       }
@@ -82,7 +89,7 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
           const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
           if (failure) throw failure.reason;
         }
-        if (active) { setOffline(false); setConflicts([...conflictKeys]); }
+        if (active) { setOffline(false); setConflicts([...conflictKeys]); setUpdates([...updateKeys]); }
       } catch { if (active) setOffline(true); }
       finally { running = false; if (active && !initialized) { initialized = true; window.clearTimeout(timeout); setReady(id); } }
     };
@@ -95,15 +102,19 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
       if (key) { pending.add(key); void drain(); }
     };
     const focus = () => { for (const key of SYNCED_MODULE_KEYS) pending.add(key); void drain(); };
-    setReady(null); setOffline(false); setConflicts([]);
+    // A phone bringing the app back, or a tab switch, does not always fire "focus".
+    const visible = () => { if (document.visibilityState === "visible") focus(); };
+    setReady(null); setOffline(false); setConflicts([]); setUpdates([]);
     window.addEventListener("personal-module-changed", changed);
     window.addEventListener("storage", storage);
     window.addEventListener("focus", focus);
+    document.addEventListener("visibilitychange", visible);
     for (const key of SYNCED_MODULE_KEYS) pending.add(key);
     void drain();
-    return () => { active = false; window.clearTimeout(timeout); window.removeEventListener("personal-module-changed", changed); window.removeEventListener("storage", storage); window.removeEventListener("focus", focus); };
+    return () => { active = false; window.clearTimeout(timeout); window.removeEventListener("personal-module-changed", changed); window.removeEventListener("storage", storage); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visible); };
   }, [userId, retry]);
   if (!user || loading || isPreviewMode) return children;
   if (ready !== user.id) return <WorkspaceLoading message="Carregando seus módulos pessoais…" />;
-  return <>{(offline || conflicts.length > 0) && <div role="status" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{offline ? "Módulos pessoais ainda não sincronizados. Os dados deste dispositivo continuam aqui. " : `Existem versões diferentes em ${conflicts.map(key => labels[key]).join(", ")}. Nenhuma foi substituída. Faça uma cópia em Mais e revise antes de trocar de dispositivo. `}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>{!offline && conflicts.includes("neuro-recovery-v1") && <LifeGameConflictResolver userId={user.id} onResolved={() => setRetry(value => value + 1)} />}</div>}{children}</>;
+  const newer = !offline && conflicts.length === 0 && updates.length > 0;
+  return <>{newer && <div role="status" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{`Há uma versão mais nova de ${updates.map(key => labels[key]).join(", ")} salva em outro dispositivo. `}<button type="button" className="underline" onClick={() => window.location.reload()}>Recarregar para ver</button></div>}{(offline || conflicts.length > 0) && <div role="status" className="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">{offline ? "Módulos pessoais ainda não sincronizados. Os dados deste dispositivo continuam aqui. " : `Existem versões diferentes em ${conflicts.map(key => labels[key]).join(", ")}. Nenhuma foi substituída. Faça uma cópia em Mais e revise antes de trocar de dispositivo. `}<button type="button" className="underline" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>{!offline && conflicts.includes("neuro-recovery-v1") && <LifeGameConflictResolver userId={user.id} onResolved={() => setRetry(value => value + 1)} />}</div>}{children}</>;
 }

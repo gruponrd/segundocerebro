@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "journey-test" } }) }));
@@ -24,6 +24,19 @@ it("defaults to the Brasília date after 21h, prevents invalid dates and saves t
   fireEvent.click(screen.getByRole("button", { name: "Iniciar Reconstrução" }));
   expect(JSON.parse(localStorage.getItem(key)!).startDate).toBe("2026-10-29");
   expect(screen.getByText(/Início em 29\/10\/2026/)).toBeInTheDocument();
+});
+it("keeps the personal record when a new journey starts after a reset", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-18T23:30:00Z"));
+  localStorage.setItem(key, JSON.stringify({ startDate: "2026-12-08", startTime: "20:05", defeatedBosses: ["b1"], bestStreakDays: 10, claimedCoins: [1, 3, 7] }));
+  renderJourney();
+  fireEvent.click(screen.getByRole("button", { name: /Reiniciar/ }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reiniciar" }));
+  fireEvent.change(screen.getByLabelText("Data em que você parou"), { target: { value: "2026-12-18" } });
+  fireEvent.change(screen.getByLabelText("Hora em que você parou"), { target: { value: "20:25" } });
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar Reconstrução" }));
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual({ startDate: "2026-12-18", startTime: "20:25", defeatedBosses: [], bestStreakDays: 10, claimedCoins: [] });
+  expect(screen.getByText(/Recorde pessoal/)).toHaveTextContent("10 dias");
 });
 it("reopening an existing journey keeps its legacy date and progress untouched", () => {
   vi.useFakeTimers();

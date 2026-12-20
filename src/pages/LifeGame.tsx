@@ -179,7 +179,8 @@ export default function NeuroRecoveryPage() {
   const startJourney = () => {
     const instant = journeyStartInstant(pickerDate, pickerTime);
     if (instant === null || instant > Date.now()) return;
-    setState({ startDate: pickerDate, startTime: pickerTime, defeatedBosses: [], bestStreakDays: 0, claimedCoins: [] });
+    // A new journey starts from zero days, but the personal record survives it.
+    setState((s) => ({ startDate: pickerDate, startTime: pickerTime, defeatedBosses: [], bestStreakDays: s.bestStreakDays, claimedCoins: [] }));
   };
 
   const saveTime = () => {
