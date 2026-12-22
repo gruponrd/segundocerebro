@@ -9,7 +9,7 @@ import { useFinanceStore } from "@/stores/financeStore";
 
 /* Cores validadas para fundo escuro (mesma paleta da rosca do Início). */
 const CATEGORY_COLORS = { cards: "#338ced", loans: "#d28e05", creditors: "#e24d8b" } as const;
-const OWN_COLOR = "#c6f16d";
+const OWN_COLOR = "#2a66ff";
 const INVESTMENT_COLOR = "#b9b5ff";
 
 type Item = { id: string; name: string; value: number; color: string; detail?: string; tag?: string; alert?: string };

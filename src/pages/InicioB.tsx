@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronLeft, ChevronRight, CircleHelp, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleHelp } from "lucide-react";
 import { useFinanceStore } from "@/stores/financeStore";
 import { useAuth } from "@/hooks/useAuth";
 import { money, monthNumber, pendingPayments } from "@/lib/planningTools";
@@ -12,6 +12,8 @@ import { useHealthScore } from "@/overview-proposal/healthScore";
 import { ProposalHealthScore } from "@/overview-proposal/ProposalHealthScore";
 import { OverviewDebtCard } from "@/overview-proposal/OverviewDebtCard";
 import { cardColorFor } from "@/data/cardColors";
+import { inkOn } from "@/lib/cardInk";
+import { MoneyBar, type MoneyBarItem } from "@/components/MoneyBar";
 import { GettingStarted } from "@/components/GettingStarted";
 import { DashboardDisclosure } from "@/components/DashboardDisclosure";
 import { IncomeCoverage } from "@/components/IncomeCoverage";
@@ -26,14 +28,30 @@ const AnnualSubscriptionsCard = lazy(() => import("@/components/AnnualSubscripti
 
 /* Paleta categórica validada para fundo escuro (#0E1117): ordem fixa, nunca reciclada. */
 const CATEGORY_COLORS = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#9887ef"];
-const OTHER_COLOR = "#5b6474";
+const KNOWN = ["Moradia", "Cartões", "Alimentação", "Transporte", "Contas", "Lazer"];
+/** Cada categoria tem sua cor preferida, para não trocar de cor quando muda de posição entre os meses. */
+const preferredColor = (label: string) => {
+  const known = KNOWN.indexOf(label);
+  return known >= 0 ? known : [...label].reduce((sum, char) => sum + char.charCodeAt(0), 0) % CATEGORY_COLORS.length;
+};
+function categoryColors(labels: string[]) {
+  const free = [...CATEGORY_COLORS], result = new Map<string, string>();
+  const known = (label: string) => KNOWN.includes(label) ? 0 : 1;
+  for (const label of [...labels].sort((a, b) => known(a) - known(b) || a.localeCompare(b, "pt-BR"))) {
+    const wish = CATEGORY_COLORS[preferredColor(label)], at = Math.max(0, free.indexOf(wish));
+    result.set(label, free.splice(at, 1)[0] ?? OTHER_COLOR);
+  }
+  return result;
+}
+const OTHER_COLOR = "#7d8798";
+const SURPLUS_COLOR = "#35e09a";
 const cents = (value: number) => Math.round(value * 100);
 
 /** Valor com R$ e centavos menores: o número inteiro carrega a leitura. */
 function Money({ value, signed = false, className }: { value: number; signed?: boolean; className?: string }) {
   const negative = value < 0;
   const [int, dec] = Math.abs(value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).split(",");
-  return <span className={cn("sb-money", className)}>
+  return <span className={cn("hm-money", className)}>
     <span className="sr-only">{money(value)}</span>
     <span aria-hidden><small>{negative ? "−" : signed ? "+" : ""}R$</small>{int}<small>,{dec}</small></span>
   </span>;
@@ -46,30 +64,25 @@ function greeting(date = new Date()) {
 }
 
 function Hint({ text }: { text: string }) {
-  return <Tooltip><TooltipTrigger asChild><button type="button" className="sb-hint" aria-label={text}><CircleHelp size={14} aria-hidden /></button></TooltipTrigger><TooltipContent className="max-w-64 text-xs">{text}</TooltipContent></Tooltip>;
+  return <Tooltip><TooltipTrigger asChild><button type="button" className="hm-hint" aria-label={text}><CircleHelp size={14} aria-hidden /></button></TooltipTrigger><TooltipContent className="max-w-64 text-xs">{text}</TooltipContent></Tooltip>;
 }
 
-function CardHead({ title, to, hint, children }: { title: string; to?: string; hint?: string; children?: React.ReactNode }) {
-  return <div className="sb-card-head">
-    <h2>{title}{hint && <Hint text={hint} />}</h2>
-    {children}
-    {to && <Link to={to} className="sb-round-link" aria-label={`Abrir ${title}`}><ArrowUpRight size={16} aria-hidden /></Link>}
-  </div>;
+function PanelHead({ id, title, to, action }: { id: string; title: string; to: string; action: string }) {
+  return <div className="hm-panel-head"><h2 id={id}>{title}</h2><Link to={to}>{action}</Link></div>;
 }
 
 function Delta({ now, before, invert = false }: { now: number; before: number | null; invert?: boolean }) {
-  if (before === null) return <span className="sb-delta">sem mês anterior</span>;
+  if (before === null) return <span className="hm-delta">sem mês anterior</span>;
   const diff = Math.round((now - before) * 100) / 100;
-  if (diff === 0) return <span className="sb-delta">igual ao mês anterior</span>;
+  if (diff === 0) return <span className="hm-delta">igual ao mês anterior</span>;
   const good = invert ? diff < 0 : diff > 0;
-  return <span className={cn("sb-delta", good ? "is-good" : "is-bad")}>{diff > 0 ? "▲" : "▼"} {money(Math.abs(diff))} <span>vs. mês anterior</span></span>;
+  return <span className={cn("hm-delta", good ? "is-good" : "is-bad")}>{diff > 0 ? "▲" : "▼"} {money(Math.abs(diff))} <span>vs. mês anterior</span></span>;
 }
 
 export default function InicioBPage() {
   const store = useFinanceStore();
   const { displayName } = useAuth();
   const health = useHealthScore();
-  const [hoverSlice, setHoverSlice] = useState<number | null>(null);
 
   const month = store.currentCashflow;
   const income = store.totalIncome, outflow = store.totalExpense, surplus = store.expectedBalance;
@@ -83,10 +96,10 @@ export default function InicioBPage() {
     const items = flow.destinations.filter(item => item.kind === "expense").sort((a, b) => b.value - a.value);
     const top = items.slice(0, CATEGORY_COLORS.length - (items.length > CATEGORY_COLORS.length ? 1 : 0));
     const rest = items.slice(top.length);
-    const list = top.map((item, index) => ({ label: item.label, value: item.value, color: CATEGORY_COLORS[index] }));
+    const colors = categoryColors(top.map(item => item.label));
+    const list = top.map(item => ({ label: item.label, value: item.value, color: colors.get(item.label) ?? OTHER_COLOR }));
     if (rest.length) list.push({ label: "Outras", value: rest.reduce((sum, item) => sum + cents(item.value), 0) / 100, color: OTHER_COLOR });
-    const total = list.reduce((sum, item) => sum + cents(item.value), 0) / 100;
-    return { list, total };
+    return list;
   }, [month, store.banks]);
 
   const payments = pendingPayments(month, store.banks);
@@ -94,7 +107,6 @@ export default function InicioBPage() {
   const arrears = payments.filter(item => item.carriedOver);
   const summary = cashflowMonthSummary(month, store.banks).totals;
   const status = summary?.status ?? { received: 0, receivable: 0, paid: 0, payable: 0 };
-  const flowScale = Math.max(1, income, outflow);
   const activeBanks = store.banks.filter(bank => bank.status !== "cancelado");
   const goals = [...store.goals].sort((a, b) => (b.savedAmount / (b.targetAmount || 1)) - (a.savedAmount / (a.targetAmount || 1))).slice(0, 3);
 
@@ -103,157 +115,124 @@ export default function InicioBPage() {
   const projectionEnd = projection.at(-1);
   const projectionTotal = projectionEnd?.forecast ?? projectionEnd?.planned ?? 0;
 
-  /* Geometria dos gráficos */
-  const projMin = Math.min(0, ...projection.map(p => p.forecast ?? p.planned ?? 0)), projMax = Math.max(1, ...projection.map(p => p.forecast ?? p.planned ?? 0));
-  const projPts = projection.map((p, i) => ({ x: projection.length === 1 ? 150 : i / (projection.length - 1) * 300, y: 92 - ((p.forecast ?? p.planned ?? 0) - projMin) / (projMax - projMin || 1) * 80 }));
-  const circumference = 2 * Math.PI * 62;
-  let offset = 0;
-  const slices = categories.list.map(item => {
-    const length = categories.total > 0 ? item.value / categories.total * circumference : 0;
-    const slice = { ...item, length: Math.max(0, length - 3), offset };
-    offset += length;
-    return slice;
-  });
-  const activeSlice = hoverSlice !== null ? categories.list[hoverSlice] : null;
+  const projValues = projection.map(p => p.forecast ?? p.planned ?? 0);
+  const projMin = Math.min(0, ...projValues), projSpan = Math.max(1, ...projValues) - projMin;
+  const monthName = month.month.toLocaleLowerCase("pt-BR");
+  const barItems = useMemo<MoneyBarItem[]>(() => [
+    ...(surplus > 0 ? [{ label: "Sobra prevista", value: surplus, color: SURPLUS_COLOR, kind: "surplus" as const }] : []),
+    ...categories.map(item => ({ ...item, kind: "expense" as const })),
+  ], [categories, surplus]);
   const first = (displayName || "").trim().split(/\s+/)[0];
   const advisorMode = useAdvisorMode();
   const advisor = useMemo(() => buildAdvisorPlan({ months: store.cashflowMonths, banks: store.banks, creditors: store.creditors, goals: store.goals, monthIndex: store.selectedMonth, mode: advisorMode }),
     [store.cashflowMonths, store.banks, store.creditors, store.goals, store.selectedMonth, advisorMode]);
-  const advice = advisor?.allocations.slice(0, 2) ?? [];
+  const advice = advisor?.allocations.slice(0, 3) ?? [];
   const lesson = advisor ? pickLesson(advisor.tags, dayNumber()) : null;
 
   return (
-    <div className="sb-home">
-      <header className="sb-head">
-        <h1>{greeting()}{first ? `, ${first}` : ""}</h1>
-        <div className="sb-period" role="group" aria-label="Mês de referência">
-          <button type="button" aria-label="Mês anterior" disabled={store.selectedMonth <= 0} onClick={() => selectMonth(store.selectedMonth - 1)}><ChevronLeft size={16} aria-hidden /></button>
-          <label className="sr-only" htmlFor="sb-month">Mês de referência</label>
-          <select id="sb-month" value={store.selectedMonth} onChange={event => selectMonth(Number(event.target.value))}>{store.cashflowMonths.map((item, index) => <option key={`${item.month}-${item.year}`} value={index}>{item.month} {item.year}</option>)}</select>
-          <button type="button" aria-label="Próximo mês" disabled={store.selectedMonth >= store.cashflowMonths.length - 1} onClick={() => selectMonth(store.selectedMonth + 1)}><ChevronRight size={16} aria-hidden /></button>
+    <div className="hm">
+      <header className="hm-top">
+        <div className="hm-lead">
+          <h1 className="hm-hi">{greeting()}{first ? `, ${first}` : ""}</h1>
+          <p className="hm-what">{negative ? `Falta para fechar ${monthName}` : `${FINANCE_TERMS.forecastSurplus.label} em ${monthName}`}<Hint text={FINANCE_TERMS.forecastSurplus.hint} /></p>
+          <p className={cn("hm-figure", negative && "is-negative")}><Money value={Math.abs(surplus)} /></p>
+          <Delta now={surplus} before={prevSurplus} />
+        </div>
+        <div className="hm-side">
+          <div className="hm-period" role="group" aria-label="Mês de referência">
+            <button type="button" aria-label="Mês anterior" disabled={store.selectedMonth <= 0} onClick={() => selectMonth(store.selectedMonth - 1)}><ChevronLeft size={18} aria-hidden /></button>
+            <label className="sr-only" htmlFor="sb-month">Mês de referência</label>
+            <select id="sb-month" value={store.selectedMonth} onChange={event => selectMonth(Number(event.target.value))}>{store.cashflowMonths.map((item, index) => <option key={`${item.month}-${item.year}`} value={index}>{item.month} {item.year}</option>)}</select>
+            <button type="button" aria-label="Próximo mês" disabled={store.selectedMonth >= store.cashflowMonths.length - 1} onClick={() => selectMonth(store.selectedMonth + 1)}><ChevronRight size={18} aria-hidden /></button>
+          </div>
+          <dl className="hm-status">
+            <div>
+              <dt>{FINANCE_TERMS.monthIncome.label}<Hint text={FINANCE_TERMS.monthIncome.hint} /></dt>
+              <dd><Money value={income} /></dd>
+              <span className="hm-track" aria-hidden><i className="is-income" style={{ width: `${income > 0 ? Math.min(100, status.received / income * 100) : 0}%` }} /></span>
+              <small>Recebido {money(status.received)}<br />A receber {money(status.receivable)}</small>
+            </div>
+            <div>
+              <dt>{FINANCE_TERMS.monthOutflow.label}<Hint text={FINANCE_TERMS.monthOutflow.hint} /></dt>
+              <dd><Money value={outflow} /></dd>
+              <span className="hm-track" aria-hidden><i className="is-outflow" style={{ width: `${outflow > 0 ? Math.min(100, status.paid / outflow * 100) : 0}%` }} /></span>
+              <small>Pago {money(status.paid)}<br /><Link to="/lancamentos#vencimentos">Falta pagar {money(status.payable)} em {monthPayments.length} {monthPayments.length === 1 ? "conta" : "contas"}</Link></small>
+            </div>
+          </dl>
         </div>
       </header>
 
       <GettingStarted />
+      {arrears.length > 0 && <Link to="/lancamentos#vencimentos" className="hm-arrears"><strong>{arrears.length} {arrears.length === 1 ? "fatura atrasada" : "faturas atrasadas"} de meses anteriores</strong><span>{money(arrears.reduce((sum, item) => sum + cents(item.amount), 0) / 100)}</span></Link>}
 
-      <div className="sb-bento">
-        {/* Balanço do mês: renda x saídas, o que já foi pago/recebido e o que falta pagar */}
-        <section className={cn("sb-card sb-balance", negative && "is-negative")} aria-labelledby="sb-balance-title">
-          <CardHead title="Balanço do mês" to="/lancamentos" />
-          <div className="sb-balance-result">
-            <span>{negative ? "Falta para fechar" : FINANCE_TERMS.forecastSurplus.label}<Hint text={FINANCE_TERMS.forecastSurplus.hint} /></span>
-            <p id="sb-balance-title" className={negative ? "text-expense" : "text-income"}><Money value={surplus} /></p>
-            <Delta now={surplus} before={prevSurplus} />
-          </div>
-          <dl className="sb-flow">
-            <div>
-              <dt><i className="is-income" aria-hidden />{FINANCE_TERMS.monthIncome.label}<Hint text={FINANCE_TERMS.monthIncome.hint} /></dt>
-              <dd><Money value={income} /></dd>
-              <span className="sb-flow-bar" aria-hidden><i className="is-income" style={{ width: `${status.received / flowScale * 100}%` }} /><i className="is-income is-pending" style={{ width: `${status.receivable / flowScale * 100}%` }} /></span>
-              <small>Recebido {money(status.received)} · a receber {money(status.receivable)}</small>
-            </div>
-            <div>
-              <dt><i className="is-outflow" aria-hidden />{FINANCE_TERMS.monthOutflow.label}<Hint text={FINANCE_TERMS.monthOutflow.hint} /></dt>
-              <dd><Money value={outflow} /></dd>
-              <span className="sb-flow-bar" aria-hidden><i className="is-outflow" style={{ width: `${status.paid / flowScale * 100}%` }} /><i className="is-outflow is-pending" style={{ width: `${status.payable / flowScale * 100}%` }} /></span>
-              <small>Pago {money(status.paid)} · <Link to="/lancamentos#vencimentos" className="sb-inline-link">falta pagar <strong>{money(status.payable)}</strong> em {monthPayments.length} {monthPayments.length === 1 ? "conta" : "contas"}</Link></small>
-            </div>
-          </dl>
-          {arrears.length > 0 && <Link to="/lancamentos#vencimentos" className="sb-arrears">{arrears.length} {arrears.length === 1 ? "fatura atrasada" : "faturas atrasadas"} de meses anteriores · {money(arrears.reduce((sum, item) => sum + cents(item.amount), 0) / 100)}</Link>}
-          <p className="sb-flow-key" aria-hidden><i /> cheio: já pago ou recebido <i className="is-pending" /> claro: pendente</p>
+      {barItems.length > 0 ? <MoneyBar items={barItems} income={income} outflow={outflow} /> : <p className="hm-empty hm-bar-empty">Lance sua renda e suas contas de {monthName} para ver o caminho do dinheiro.</p>}
+
+      <div className="hm-grid">
+        <section className="hm-panel hm-advice" aria-labelledby="hm-advice-title">
+          <PanelHead id="hm-advice-title" title={negative ? `Como fechar ${monthName}` : "O que fazer com a sobra"} to={negative ? "/lancamentos" : "/planos/consultor"} action={negative ? "Revisar saídas" : "Abrir o Consultor"} />
+          {!negative && advice.length > 0
+            ? <ul className="hm-rows">{advice.map(item => <li key={item.name}><span>{item.name}</span><strong>{money(item.amount)}</strong></li>)}</ul>
+            : <p className="hm-text">{health.hasRecords ? (health.tips[0] ?? "Seu indicador está estável. Continue acompanhando.") : "Lance sua renda e suas contas para receber dicas."}</p>}
+          {!negative && (advisor?.allocations.length ?? 0) > advice.length && <p className="hm-note">E mais {advisor!.allocations.length - advice.length} no Consultor{advisorMode === "dabasir" ? ", modo Dabasir" : ""}.</p>}
+          {lesson && <p className="hm-lesson">{lesson.idea} <cite>{lesson.author ? lesson.book : "Princípio"}</cite></p>}
         </section>
 
-        {/* Saúde financeira no topo, ao lado dos números do mês */}
-        <section className="sb-card sb-health" aria-label="Saúde financeira"><ProposalHealthScore /></section>
-
-        {/* Mesmo cartão de dívida da Proposta A */}
         <OverviewDebtCard banks={store.banks} creditors={store.creditors} month={month} showHealth={false} />
 
-        <section className="sb-card sb-insight" aria-labelledby="sb-insight-title">
-          <span className="sb-insight-icon" aria-hidden><Sparkles size={16} /></span>
-          <h2 id="sb-insight-title">{negative ? `${month.month} fecha ${money(Math.abs(surplus))} no negativo` : `Sobram ${money(surplus)} em ${month.month.toLocaleLowerCase("pt-BR")}`}</h2>
-          {!negative && advice.length > 0
-            ? <p><strong>{advisorMode === "dabasir" ? "Consultor (Dabasir):" : "Consultor:"}</strong> {advice.map(item => `${money(item.amount)} para ${item.name}`).join(" e ")}{(advisor?.allocations.length ?? 0) > advice.length ? ` e mais ${advisor!.allocations.length - advice.length}` : ""}.</p>
-            : <p>{health.hasRecords ? (health.tips[0] ?? "Seu indicador está estável. Continue acompanhando.") : "Lance sua renda e suas contas para receber dicas."}</p>}
-          {lesson && <p className="sb-insight-lesson">{lesson.idea} · <cite>{lesson.author ? lesson.book : "Princípio"}</cite></p>}
-          <Link to={negative ? "/lancamentos" : "/planos/consultor"} className="sb-insight-link">{negative ? "Revisar saídas do mês" : "Ver o plano do Consultor"} <ArrowUpRight size={14} aria-hidden /></Link>
-        </section>
+        <section className="hm-panel hm-health" aria-label="Saúde financeira"><ProposalHealthScore /></section>
 
-        {/* Saídas por categoria */}
-        <section className="sb-card sb-donut" aria-labelledby="sb-donut-title">
-          <CardHead title="Para onde vai o dinheiro" to="/lancamentos" />
-          {categories.total > 0 ? <div className="sb-donut-body">
-            <div className="sb-donut-chart">
-              <svg viewBox="0 0 160 160" role="img" aria-label={`Saídas por categoria: ${categories.list.map(c => `${c.label} ${money(c.value)}`).join("; ")}`}>
-                <circle cx="80" cy="80" r="62" className="sb-donut-track" />
-                {slices.map((slice, index) => <circle key={slice.label} cx="80" cy="80" r="62" stroke={slice.color} strokeDasharray={`${slice.length} ${circumference}`} strokeDashoffset={-slice.offset} className={cn("sb-donut-slice", hoverSlice !== null && hoverSlice !== index && "is-dim")} onMouseEnter={() => setHoverSlice(index)} onMouseLeave={() => setHoverSlice(null)} />)}
-              </svg>
-              <div className="sb-donut-center" aria-hidden><span>{activeSlice ? activeSlice.label : "Saídas"}</span><strong>{money(activeSlice ? activeSlice.value : categories.total)}</strong></div>
-            </div>
-            <ul className="sb-donut-legend">
-              {categories.list.map((item, index) => <li key={item.label} onMouseEnter={() => setHoverSlice(index)} onMouseLeave={() => setHoverSlice(null)} className={hoverSlice === index ? "is-active" : undefined}>
-                <i style={{ background: item.color }} /><span>{item.label}</span><strong>{money(item.value)}</strong><small>{Math.round(item.value / categories.total * 100)}%</small>
-              </li>)}
-            </ul>
-          </div> : <p className="sb-empty">Sem saídas lançadas neste mês.</p>}
-        </section>
-
-        {/* Cartões */}
-        <section className="sb-card sb-cards" aria-labelledby="sb-cards-title">
-          <CardHead title="Cartões" to="/cartoes" />
-          <span className="sr-only" id="sb-cards-title">Cartões</span>
-          <ul className="sb-list">
+        <section className="hm-panel hm-cards" aria-labelledby="hm-cards-title">
+          <PanelHead id="hm-cards-title" title="Cartões" to="/cartoes" action="Ver todos" />
+          {activeBanks.length ? <ul className="hm-wallet">
             {activeBanks.slice(0, 4).map(bank => {
               const used = bank.limitTotal > 0 ? Math.min(100, bank.limitUsed / bank.limitTotal * 100) : 0;
-              return <li key={bank.id} className="sb-card-row">
-                <span className="sb-card-chip" style={{ background: cardColorFor(bank).hex }} aria-hidden />
-                <span className="sb-list-name"><strong>{bank.name}</strong>
-                  <span className="sb-meter" role="meter" aria-label={`Limite usado de ${bank.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}><span style={{ width: `${used}%` }} className={used > 90 ? "is-high" : undefined} /></span>
-                  <small>{money(bank.limitUsed)} de {money(bank.limitTotal)}</small>
-                </span>
+              const hex = cardColorFor(bank).hex;
+              return <li key={bank.id} style={{ background: hex, color: inkOn(hex) }}>
+                <Link to="/cartoes">
+                  <span className="hm-card-name"><strong>{bank.name}</strong><b>{money(bank.limitUsed)}</b></span>
+                  <span className="hm-card-meter" role="meter" aria-label={`Limite usado de ${bank.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(used)}><i style={{ width: `${used}%` }} /></span>
+                  <small>{Math.round(used)}% do limite de {money(bank.limitTotal)}</small>
+                </Link>
               </li>;
             })}
-            {!activeBanks.length && <li className="sb-empty">Nenhum cartão cadastrado.</li>}
-          </ul>
+          </ul> : <p className="hm-empty">Nenhum cartão cadastrado.</p>}
         </section>
 
-
-        {/* Objetivos */}
-        <section className="sb-card sb-goals" aria-labelledby="sb-goals-title">
-          <CardHead title="Objetivos" to="/planos" />
-          <span className="sr-only" id="sb-goals-title">Objetivos</span>
-          <ul className="sb-goal-list">
+        <section className="hm-panel hm-goals" aria-labelledby="hm-goals-title">
+          <PanelHead id="hm-goals-title" title="Objetivos" to="/planos" action="Ver todos" />
+          {goals.length ? <ul>
             {goals.map(goal => {
               const pct = goal.targetAmount > 0 ? Math.min(100, goal.savedAmount / goal.targetAmount * 100) : 0;
-              const r = 22, c = 2 * Math.PI * r;
               return <li key={goal.id}>
-                <svg viewBox="0 0 56 56" aria-hidden><circle cx="28" cy="28" r={r} className="sb-ring-track" /><circle cx="28" cy="28" r={r} className="sb-ring" strokeDasharray={`${pct / 100 * c} ${c}`} /></svg>
-                <span className="sb-goal-pct">{Math.round(pct)}%</span>
-                <span className="sb-list-name"><strong>{goal.title}</strong><small>{money(goal.savedAmount)} de {money(goal.targetAmount)}</small></span>
+                <span className="hm-goal-name"><strong>{goal.title}</strong><b>{Math.round(pct)}%</b></span>
+                <span className="hm-track" aria-hidden><i style={{ width: `${pct}%` }} /></span>
+                <small>{money(goal.savedAmount)} de {money(goal.targetAmount)}</small>
               </li>;
             })}
-            {!goals.length && <li className="sb-empty">Crie um objetivo em Planos.</li>}
-          </ul>
+          </ul> : <p className="hm-empty">Crie um objetivo em Planos.</p>}
         </section>
 
-        {/* Próximos meses */}
-        <section className="sb-card sb-forecast" aria-labelledby="sb-forecast-title">
-          <CardHead title="Próximos meses" hint="Soma das sobras previstas a partir do mês selecionado. Meses sem lançamentos usam a média dos três últimos. Não é dinheiro guardado." />
-          <p className={cn("sb-kpi-value", projectionTotal < 0 && "text-expense")} id="sb-forecast-title"><Money value={projectionTotal} /></p>
-          <span className="sb-delta">acumulado previsto até {projectionEnd?.label ?? month.month}</span>
-          <svg className="sb-proj" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label={`Acumulado previsto: ${projection.map(p => `${p.label} ${money(p.forecast ?? p.planned ?? 0)}`).join("; ")}`}>
-            <line x1="0" x2="300" y1={92 - (0 - projMin) / (projMax - projMin || 1) * 80} y2={92 - (0 - projMin) / (projMax - projMin || 1) * 80} className="sb-zero" />
-            <path d={projPts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ")} className="sb-proj-line" />
-            {projPts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3.5" className={projection[i].source === "Média estimada" ? "is-estimate" : undefined} />)}
-          </svg>
-          <ol className="sb-spark-labels">{projection.map(p => <li key={p.label}>{p.label.split(" ")[0]}</li>)}</ol>
+        <section className="hm-panel hm-forecast" aria-labelledby="hm-forecast-title">
+          <div className="hm-panel-head"><h2 id="hm-forecast-title">Próximos meses<Hint text="Soma das sobras previstas a partir do mês selecionado. Meses sem lançamentos usam a média dos três últimos. Não é dinheiro guardado." /></h2></div>
+          <p className={cn("hm-forecast-total", projectionTotal < 0 && "text-expense")}><Money value={projectionTotal} /></p>
+          <p className="hm-note">acumulado previsto até {projectionEnd?.label ?? month.month}</p>
+          <ol className="hm-bars">
+            {projection.map(p => {
+              const value = p.forecast ?? p.planned ?? 0, estimated = p.source === "Média estimada";
+              return <li key={p.label} title={`${p.label}: ${money(value)}${estimated ? " (média estimada)" : ""}`}>
+                <span className="hm-bar-area"><i className={cn(value < 0 && "is-negative", estimated && "is-estimate")} style={{ height: `${Math.abs(value) / projSpan * 100}%`, bottom: `${(Math.min(0, value) - projMin) / projSpan * 100}%` }} /></span>
+                <span className="sr-only">{money(value)}{estimated ? ", média estimada" : ""}</span><small>{p.label.split(" ")[0]}</small>
+              </li>;
+            })}
+          </ol>
+          {projection.some(p => p.source === "Média estimada") && <p className="hm-note hm-key"><i aria-hidden /> estimado pela média</p>}
         </section>
       </div>
 
       <DashboardDisclosure title="Relatórios" description="Cobertura da renda e assinaturas anuais">
         <div className="sc-stack"><IncomeCoverage /><Suspense fallback={null}><AnnualSubscriptionsCard /></Suspense></div>
       </DashboardDisclosure>
-      <p className="sb-footnote">Valores do mês {monthNumber(month.month).toString().padStart(2, "0")}/{month.year}. Previsões não são saldo no banco.</p>
+      <p className="hm-foot">Valores do mês {monthNumber(month.month).toString().padStart(2, "0")}/{month.year}. Previsões não são saldo no banco.</p>
     </div>
   );
 }

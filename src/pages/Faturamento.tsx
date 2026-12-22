@@ -16,8 +16,8 @@ import "@/styles/pages/cards-preview.css";
 import "@/styles/pages/revenue.css";
 
 /** Mesma linguagem da seção Cartões: destaque verde-limão, pílulas, gráfico em curva e lista clara. */
-const ACCENT = "#c6f16d";
-const ACCENT_INK = "#0b0d0a";
+const ACCENT = "#2a66ff";
+const ACCENT_INK = "#ffffff";
 const SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /** Valor com R$ e centavos menores, como em Cartões. */

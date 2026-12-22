@@ -92,7 +92,7 @@
 .analysis-cashflow-trend :is(.cl-spark-caption, .cl-spark-caption strong, .cl-spark-months button) { color: var(--analysis-secondary); }
 .analysis-cashflow-trend .cl-spark-income { color: hsl(var(--income)); }
 .analysis-cashflow-trend .cl-spark-cost { color: hsl(var(--expense)); }
-.analysis-cashflow-trend .cl-spark-balance { color: hsl(var(--chart-4)); }
+.analysis-cashflow-trend .cl-spark-balance { color: hsl(var(--primary-text)); }
 .analysis-cashflow-trend .cl-spark-months button { min-height: 44px; }
 .analysis-cashflow-trend .cl-spark-months button[aria-pressed="true"] { background: hsl(var(--primary) / .13); color: var(--analysis-accent); }
 .analysis-layout > .flow-ledger { grid-area: ledger; }

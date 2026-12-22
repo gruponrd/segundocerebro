@@ -16,6 +16,7 @@ import type { Bank } from "@/data/financialData";
 import { cn } from "@/lib/utils";
 import { cardColorFor } from "@/data/cardColors";
 import { smoothPath } from "@/lib/smoothPath";
+import { inkOn, lift } from "@/lib/cardInk";
 import "@/styles/pages/cards-preview.css";
 
 /**
@@ -24,32 +25,11 @@ import "@/styles/pages/cards-preview.css";
  * gráfico de linha com o mês em destaque e lista em painel claro.
  */
 
-/* Cada cartão usa a cor escolhida em Detalhes (paleta ou código hex). "Todos" usa o verde da referência. */
-const ALL_CARDS_ACCENT = "#c6f16d";
+/* Cada cartão usa a cor escolhida em Detalhes (paleta ou código hex). "Todos" usa o azul do app. */
+const ALL_CARDS_ACCENT = "#2a66ff";
 const INVESTMENT_ACCENT = "#b9b5ff";
 /* Filtros por perfil da dívida, além de "Todos" e de cada cartão. */
 const PROFILE_FILTERS: Record<string, string> = { "perfil:propria": FINANCE_TERMS.ownDebt.label, "perfil:investimento": FINANCE_TERMS.investmentDebt.label };
-const INK_DARK = "#0b0d0a";
-
-function rgb(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-/** Luminância relativa (WCAG) de uma cor #RRGGBB. */
-function luminance(hex: string) {
-  const [r, g, b] = rgb(hex).map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-/** Texto sobre a cor: escuro ou branco, o que tiver mais contraste. */
-const inkOn = (hex: string) => (luminance(hex) + 0.05) / (luminance(INK_DARK) + 0.05) >= 1.05 / (luminance(hex) + 0.05) ? INK_DARK : "#ffffff";
-/** Destaque sobre o fundo escuro: cores muito escuras são clareadas mantendo o tom, para a linha e os filtros aparecerem. */
-function lift(hex: string) {
-  let [r, g, b] = rgb(hex);
-  for (let i = 0; i < 8 && luminance(`#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("")}`) < 0.18; i++) {
-    r += (255 - r) * 0.18; g += (255 - g) * 0.18; b += (255 - b) * 0.18;
-  }
-  return `#${[r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
-}
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MONTHS_LONG = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 

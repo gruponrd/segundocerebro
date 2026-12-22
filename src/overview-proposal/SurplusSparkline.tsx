@@ -24,10 +24,10 @@ export function SurplusSparkline({ month, months, banks }: { month: CashflowMont
   const y = (value: number) => 60 - (value - low) / (high - low) * 48;
   const active = focused ?? 3;
   const current = points[active];
-  const series = [{ key: "income" as const, color: "#32bd79" }, { key: "cost" as const, color: "#e75459" }, { key: "balance" as const, color: "#ec9a28" }];
+  const series = [{ key: "income" as const, color: "hsl(var(--income))" }, { key: "cost" as const, color: "hsl(var(--expense))" }, { key: "balance" as const, color: "hsl(var(--primary-text))" }];
   return <div className="cl-surplus-spark">
     <div className="cl-spark-caption"><span className="cl-spark-legend"><span className="cl-spark-income">Entradas</span><span className="cl-spark-cost">Saídas</span><span className="cl-spark-balance">Saldo</span></span><strong>−3 / +3 meses</strong></div>
-    <svg viewBox="0 0 224 70" preserveAspectRatio="none" role="img" aria-label="Entradas em verde, saídas em vermelho e saldo em laranja: três meses anteriores, mês de referência e três seguintes. Trechos após o mês de referência tracejados; meses sem registros não são estimados.">
+    <svg viewBox="0 0 224 70" preserveAspectRatio="none" role="img" aria-label="Entradas em verde, saídas em vermelho e saldo em azul: três meses anteriores, mês de referência e três seguintes. Trechos após o mês de referência tracejados; meses sem registros não são estimados.">
       <line x1="16" x2="208" y1={y(0)} y2={y(0)} stroke="#858585" strokeOpacity=".45" strokeDasharray="2 4" />
       <line x1={x(active)} x2={x(active)} y1="8" y2="64" stroke="#858585" strokeOpacity=".6" strokeDasharray="2 4" />
       {series.map(line => <g key={line.key}>{points.slice(1).map((point, index) => {

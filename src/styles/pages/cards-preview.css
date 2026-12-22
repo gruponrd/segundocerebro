@@ -45,7 +45,7 @@
 }
 .cz-cards::-webkit-scrollbar { display: none; }
 .cz-card {
-  --cz-tone: #c6f16d;
+  --cz-tone: #2a66ff;
   position: relative; aspect-ratio: 1.6; scroll-snap-align: start; border-radius: var(--cz-radius);
   /* Cor sólida, como um cartão físico: só um contorno sutil para separar do fundo. */
   background: var(--cz-tone);
@@ -188,14 +188,14 @@ button.cz-insight { width: 100%; text-align: left; }
 /* Divisão por perfil: dívida própria × investimento parcelado */
 .cz-split { margin-top: 14px; max-width: 460px; }
 .cz-split-bar { display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: var(--sc-inset); }
-.cz-split-bar i { background: #c6f16d; }
+.cz-split-bar i { background: #2a66ff; }
 .cz-split-bar b { background: #b9b5ff; }
 .cz-split-rows { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
 .cz-split-rows button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 999px; font-size: 13px; color: var(--sc-ink-2); }
 .cz-split-rows button strong { color: var(--sc-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cz-split-rows button:hover { background: var(--sc-inset); }
 .cz-split-rows button[aria-pressed="true"] { background: var(--sc-inset); color: var(--sc-ink); }
-.cz-dot { width: 9px; height: 9px; border-radius: 999px; background: #c6f16d; }
+.cz-dot { width: 9px; height: 9px; border-radius: 999px; background: #2a66ff; }
 .cz-dot.is-investment { background: #b9b5ff; }
 .cz-split-hint { margin-top: 6px; font-size: 12px; color: var(--sc-ink-2); }
 .cz-card-tag { flex-shrink: 0; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: color-mix(in srgb, currentColor 14%, transparent); }

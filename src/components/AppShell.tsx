@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { useLayoutEffect, type ReactNode } from "react";
+import { Link, NavLink, useLocation, useNavigationType } from "react-router-dom";
 import { Brain, Moon, Plus, Search, Sun } from "lucide-react";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,7 +28,10 @@ function SectionHeader({ section }: { section: AppSection }) {
 
 /** Presentation only: account providers, recovery and persistence stay in App. */
 export function AppShell({ children }: { children: ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigation = useNavigationType();
+  // Tela nova abre no topo; voltar no navegador e links com âncora mantêm a posição.
+  useLayoutEffect(() => { if (navigation !== "POP" && !hash) document.documentElement.scrollTop = 0; }, [pathname, hash, navigation]);
   const { displayName } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const finance = useFinanceStore();
@@ -72,8 +75,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="sc-sync-status" role="status" aria-live="polite">
-        {finance.syncStatus === "saving" && (isPreviewMode ? "Salvando nesta prévia…" : "Salvando…")}
-        {finance.syncStatus === "saved" && (isPreviewMode ? "Salvo neste navegador" : "Sincronizado")}
+        {finance.syncStatus === "saving" && <span className="sc-sync-pill">{isPreviewMode ? "Salvando nesta prévia…" : "Salvando…"}</span>}
+        {finance.syncStatus === "saved" && <span className="sc-sync-pill is-done">{isPreviewMode ? "Salvo neste navegador" : "Sincronizado"}</span>}
         {(finance.syncStatus === "error" || finance.syncStatus === "conflict") && <span role="alert">{finance.syncError} <button type="button" onClick={finance.syncStatus === "conflict" ? finance.retryCloudLoad : finance.retryCloudSave}>{finance.syncStatus === "conflict" ? "Recarregar dados da nuvem" : "Tentar novamente"}</button></span>}
       </div>
       <div id="workspace-content" tabIndex={-1} className="sc-content" data-section={section.id}>
