@@ -13,7 +13,6 @@ it("defaults to the Brasília date after 21h, prevents invalid dates and saves t
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-30T01:30:00Z"));
   renderJourney();
-  expect(screen.getByRole("link", { name: "Voltar às missões" })).toHaveAttribute("href", "/lifegame");
   const field = screen.getByLabelText("Data em que você parou");
   expect(field).toHaveValue("2026-10-29");
   expect(field).toHaveAttribute("max", "2026-10-29");
@@ -44,7 +43,6 @@ it("reopening an existing journey keeps its legacy date and progress untouched",
   const raw = JSON.stringify({ startDate: "2026-09-19T03:00:00.000Z", defeatedBosses: ["b1"], bestStreakDays: 40, claimedCoins: [1, 3, 7, 14, 21, 30] });
   localStorage.setItem(key, raw);
   renderJourney();
-  expect(screen.getByRole("link", { name: "Voltar às missões" })).toHaveAttribute("href", "/lifegame");
   expect(screen.getByText(/Início em 19\/09\/2026/)).toBeInTheDocument();
   expect(localStorage.getItem(key)).toBe(raw);
 });

@@ -13,7 +13,8 @@ export const SECTIONS: AppSection[] = [
     tabs: [{ path: "/cartoes", label: "Cartões" }, { path: "/cartoes/dividas", label: "Dívidas" }] },
   { id: "planos", path: "/planos", label: "Planos", short: "Planos", icon: Target, description: "Objetivos, consultor, desejos e simulações",
     tabs: [{ path: "/planos", label: "Objetivos" }, { path: "/planos/consultor", label: "Consultor" }, { path: "/planos/desejos", label: "Desejos" }, { path: "/planos/carreira", label: "Mudança de trabalho" }, { path: "/planos/simulador", label: "E se…?" }] },
-  { id: "lifegame", path: "/lifegame", label: "LifeGame", short: "LifeGame", icon: Gamepad2, description: "Missões e jornada" },
+  { id: "lifegame", path: "/lifegame", label: "LifeGame", short: "LifeGame", icon: Gamepad2, description: "Jornada e trilha",
+    tabs: [{ path: "/lifegame/jornada", label: "Minha jornada" }, { path: "/lifegame/trilha", label: "Trilha sem apostas" }] },
   { id: "mais", path: "/mais", label: "Mais", short: "Mais", icon: Ellipsis, description: "Backup, importação e preferências",
     tabs: [{ path: "/mais", label: "Dados e preferências" }, { path: "/mais/integracoes", label: "Integrações", when: "telegram-active" }] },
 ];

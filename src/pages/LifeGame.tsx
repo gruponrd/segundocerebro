@@ -1,28 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowUpRight, Brain, Zap, Shield, Flame, Sparkles, RotateCcw, Calendar, Skull, Building2, Cpu, Heart, BookOpen, Factory, TreePine, Check, CircleDashed, Compass, Flag, Gauge, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Brain, Zap, Shield, Sparkles, RotateCcw, Calendar, Skull, Building2, BookOpen, TreePine, Check, Clock, Compass, Flag, FlaskConical, Gauge, Moon, Target, Trophy, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { useLifeGameState } from "@/hooks/useLifeGameState";
 import { journeyToday, journeyDays, journeyDateLabel, journeyElapsed, journeyStartInstant, validJourneyDate, validJourneyTime } from "@/lib/lifeGameDates";
+import { BrainCity } from "./lifegame/BrainCity";
+import "@/styles/pages/cards-preview.css";
+import "./lifegame/lifegame.css";
 
 // ============ DATA ============
 
 type StatKey = "dopamina" | "impulso" | "energia" | "clareza" | "sono" | "ansiedade";
 
-const BASE_STATS: Record<StatKey, { label: string; icon: string; start: number; inverted?: boolean; ratePerDay: number }> = {
-  dopamina:  { label: "Dopamina",         icon: "🧪", start: 20, ratePerDay: 0.45 },
-  impulso:   { label: "Controle Impulso", icon: "🎯", start: 15, ratePerDay: 0.50 },
-  energia:   { label: "Energia",          icon: "⚡", start: 30, ratePerDay: 0.40 },
-  clareza:   { label: "Clareza Mental",   icon: "🧠", start: 25, ratePerDay: 0.50 },
-  sono:      { label: "Sono",             icon: "🌙", start: 40, ratePerDay: 0.35 },
-  ansiedade: { label: "Ansiedade",        icon: "🌊", start: 90, inverted: true, ratePerDay: 0.40 },
+const BASE_STATS: Record<StatKey, { label: string; icon: LucideIcon; start: number; inverted?: boolean; ratePerDay: number }> = {
+  dopamina:  { label: "Dopamina",         icon: FlaskConical, start: 20, ratePerDay: 0.45 },
+  impulso:   { label: "Controle Impulso", icon: Target, start: 15, ratePerDay: 0.50 },
+  energia:   { label: "Energia",          icon: Zap, start: 30, ratePerDay: 0.40 },
+  clareza:   { label: "Clareza Mental",   icon: Brain, start: 25, ratePerDay: 0.50 },
+  sono:      { label: "Sono",             icon: Moon, start: 40, ratePerDay: 0.35 },
+  ansiedade: { label: "Ansiedade",        icon: Waves, start: 90, inverted: true, ratePerDay: 0.40 },
 };
 
 const LEVELS = [
@@ -40,15 +39,15 @@ const LEVELS = [
 ];
 
 const BRAIN_REGIONS = [
-  { day: 7,   name: "Córtex Pré-frontal",   icon: Cpu,       effect: "+5% autocontrole",                       district: "Centro de Comando" },
-  { day: 14,  name: "Sistema Dopaminérgico", icon: Zap,       effect: "Receptores começam recuperação",         district: "Usina de Energia" },
-  { day: 21,  name: "Neuroplasticidade",    icon: Sparkles,  effect: "Novas conexões se fortalecem",           district: "Rede de Trilhos" },
-  { day: 30,  name: "Estriado",             icon: Factory,   effect: "Menor compulsão",                        district: "Fábrica de Hábitos" },
-  { day: 45,  name: "Amígdala",             icon: Heart,     effect: "Menor resposta emocional aos gatilhos",  district: "Fortaleza Emocional" },
-  { day: 60,  name: "Hipocampo",            icon: BookOpen,  effect: "Memória e aprendizado melhores",         district: "Biblioteca da Memória" },
-  { day: 90,  name: "Ínsula",               icon: Shield,    effect: "Redução da sensação física da fissura",  district: "Muralha Sensorial" },
-  { day: 120, name: "Rede de Recompensa",   icon: TreePine,  effect: "Prazer em atividades normais aumenta",   district: "Parque das Recompensas" },
-  { day: 180, name: "Integração Cerebral",  icon: Brain,     effect: "Circuitos mais equilibrados",            district: "Cidade Reconstruída" },
+  { day: 7,   name: "Córtex Pré-frontal",   effect: "+5% autocontrole",                       district: "Centro de Comando" },
+  { day: 14,  name: "Sistema Dopaminérgico", effect: "Receptores começam recuperação",         district: "Usina de Energia" },
+  { day: 21,  name: "Neuroplasticidade",    effect: "Novas conexões se fortalecem",           district: "Rede de Trilhos" },
+  { day: 30,  name: "Estriado",             effect: "Menor compulsão",                        district: "Fábrica de Hábitos" },
+  { day: 45,  name: "Amígdala",             effect: "Menor resposta emocional aos gatilhos",  district: "Fortaleza Emocional" },
+  { day: 60,  name: "Hipocampo",            effect: "Memória e aprendizado melhores",         district: "Biblioteca da Memória" },
+  { day: 90,  name: "Ínsula",               effect: "Redução da sensação física da fissura",  district: "Muralha Sensorial" },
+  { day: 120, name: "Rede de Recompensa",   effect: "Prazer em atividades normais aumenta",   district: "Parque das Recompensas" },
+  { day: 180, name: "Integração Cerebral",  effect: "Circuitos mais equilibrados",            district: "Cidade Reconstruída" },
 ];
 
 const BUFFS = [
@@ -203,305 +202,197 @@ export default function NeuroRecoveryPage() {
   // -------------- EMPTY STATE ----------------
   if (!state.startDate) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
-        <Card className="glass-card max-w-lg w-full border-primary/30">
-          <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-2">
-              <Brain className="w-9 h-9 text-primary" />
-            </div>
-            <CardTitle className="text-2xl">LifeGame</CardTitle>
-            <CardDescription>
+      <main className="cz-page life-game">
+        <section className="cz-panel life-start">
+          <div className="life-start-text">
+            <h2 className="sr-only">Começar a jornada</h2>
+            <p>
               Uma jornada de reconstrução pessoal. Cada dia offline reconstrói regiões cerebrais e sistemas químicos.
-              Os marcos abaixo são <span className="font-semibold">aproximados</span> e baseados em tendências
+              Os marcos abaixo são <strong>aproximados</strong> e baseados em tendências
               da neurociência — não é um cronograma exato.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Button asChild variant="outline" className="w-full"><Link to="/lifegame">Voltar às missões</Link></Button>
+            </p>
+          </div>
+          <div className="life-start-form">
             <div>
-              <label htmlFor="journey-start-date" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Data em que você parou
-              </label>
-              <Input
-                id="journey-start-date"
-                type="date"
-                value={pickerDate}
-                onChange={(e) => setPickerDate(e.target.value)}
-                max={journeyToday()}
-                className="mt-2"
-              />
+              <label htmlFor="journey-start-date">Data em que você parou</label>
+              <Input id="journey-start-date" type="date" value={pickerDate} onChange={(e) => setPickerDate(e.target.value)} max={journeyToday()} />
             </div>
             <div>
-              <label htmlFor="journey-start-time" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Hora em que você parou</label>
-              <Input id="journey-start-time" type="time" value={pickerTime} onChange={(e) => setPickerTime(e.target.value)} className="mt-2" />
-              <p className="mt-1 text-xs text-muted-foreground">Horário de Brasília.</p>
+              <label htmlFor="journey-start-time">Hora em que você parou</label>
+              <Input id="journey-start-time" type="time" value={pickerTime} onChange={(e) => setPickerTime(e.target.value)} />
+              <p className="life-hint">Horário de Brasília.</p>
             </div>
-            <Button onClick={startJourney} disabled={!validJourneyDate(pickerDate) || !validJourneyTime(pickerTime) || journeyStartInstant(pickerDate, pickerTime) === null || (journeyStartInstant(pickerDate, pickerTime) ?? Infinity) > now.getTime()} className="w-full gap-2" size="lg">
-              <Sparkles className="w-4 h-4" /> Iniciar Reconstrução
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+            <button type="button" className="life-accent-pill" onClick={startJourney} disabled={!validJourneyDate(pickerDate) || !validJourneyTime(pickerTime) || journeyStartInstant(pickerDate, pickerTime) === null || (journeyStartInstant(pickerDate, pickerTime) ?? Infinity) > now.getTime()}>
+              Iniciar Reconstrução
+            </button>
+          </div>
+        </section>
+        <section className="cz-panel life-city-panel" aria-labelledby="life-city-title">
+          <header className="life-head"><div><h2 id="life-city-title">Cidade Cerebral em Reconstrução</h2><p>Cada distrito representa uma região do seu cérebro voltando à vida.</p></div></header>
+          <BrainCity regions={BRAIN_REGIONS} days={0} />
+        </section>
+      </main>
     );
   }
 
   // -------------- MAIN ----------------
   return (
-    <div className="min-h-screen bg-background">
-      <main className="page-container space-y-8">
-        {/* Header */}
-        <PageHeader title="LifeGame" description={`Início em ${journeyDateLabel(state.startDate)} · Horário de Brasília. Os marcos seguem dias de calendário.`} icon={Brain} actions={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline"><Link to="/lifegame">Voltar às missões</Link></Button>
-            <Button variant="outline" onClick={() => { setEditTime(state.startTime ?? "00:00"); setTimeOpen(true); }}>Ajustar horário</Button>
-            <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-              <Button variant="outline" className="gap-2" onClick={() => setResetOpen(true)}>
-                <RotateCcw className="w-4 h-4" /> Reiniciar
-              </Button>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Reiniciar jornada?</DialogTitle>
-                  <DialogDescription>
-                    Recaídas fazem parte. Seu recorde ({state.bestStreakDays} dias) fica salvo.
-                  </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <Button variant="ghost" onClick={() => setResetOpen(false)}>Cancelar</Button>
-                  <Button variant="destructive" onClick={resetJourney}>Reiniciar</Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-        } />
+    <>
+      <main className="cz-page life-game">
+        <h2 className="sr-only">Minha jornada</h2>
 
-        <Dialog open={timeOpen} onOpenChange={setTimeOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Ajustar horário de início</DialogTitle>
-              <DialogDescription>A data de {journeyDateLabel(state.startDate)} e suas conquistas serão mantidas. Use o horário de Brasília.</DialogDescription>
-            </DialogHeader>
-            <div><label htmlFor="journey-edit-time" className="text-sm font-medium">Horário de início</label><Input id="journey-edit-time" type="time" className="mt-2" value={editTime} onChange={e => setEditTime(e.target.value)} /></div>
-            <DialogFooter><Button variant="ghost" onClick={() => setTimeOpen(false)}>Cancelar</Button><Button onClick={saveTime} disabled={!validJourneyTime(editTime) || journeyStartInstant(state.startDate, editTime) === null || (journeyStartInstant(state.startDate, editTime) ?? Infinity) > now.getTime()}>Salvar horário</Button></DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* Level */}
-        <Card className="glass-card border-primary/20 bg-primary/5 relative overflow-hidden">
-          <div className="absolute -top-6 -right-6 opacity-10">
-            <Brain className="w-40 h-40 text-primary" />
-          </div>
-          <CardHeader className="text-center relative z-10">
-            <CardDescription className="uppercase tracking-widest text-xs">Nível</CardDescription>
-            <div className="text-7xl font-black text-primary leading-none">
-              {currentLevel.level}
-            </div>
-            {currentLevel.label && (
-              <div className="text-sm font-bold text-primary mt-1">{currentLevel.label}</div>
-            )}
-            <div className="mt-2 flex items-center justify-center gap-2 text-sm">
-              <Calendar className="w-4 h-4 text-muted-foreground" />
-              <span className="font-semibold text-foreground">{days} dias offline</span>
-            </div>
-            {elapsed && <div className="mt-4 rounded-xl border border-border/60 bg-background/40 px-3 py-3">
-              <p className="text-xs text-muted-foreground">Tempo decorrido</p>
-              <div className="mt-1 flex flex-wrap items-baseline justify-center gap-x-2 text-foreground tabular-nums" aria-label={`${elapsed.days} dias, ${elapsed.hours} horas, ${elapsed.minutes} minutos e ${elapsed.seconds} segundos`}>
-                <span><strong className="text-xl">{elapsed.days}</strong> <span className="text-xs text-muted-foreground">dias</span></span>
-                <span><strong className="text-xl">{String(elapsed.hours).padStart(2, "0")}</strong> <span className="text-xs text-muted-foreground">h</span></span>
-                <span><strong className="text-xl">{String(elapsed.minutes).padStart(2, "0")}</strong> <span className="text-xs text-muted-foreground">min</span></span>
-                <span><strong className="text-xl">{String(elapsed.seconds).padStart(2, "0")}</strong> <span className="text-xs text-muted-foreground">s</span></span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{state.startTime ? `Desde ${state.startTime}` : "Horário não informado: contando desde 00:00"}</p>
+        <section className="cz-hero">
+          <div>
+            <p className="cz-eyebrow">Início em {journeyDateLabel(state.startDate)} · Horário de Brasília. Os marcos seguem dias de calendário.</p>
+            <strong className="cz-total life-days">{days} dias offline</strong>
+            {elapsed && <div className="life-clock">
+              <span>Tempo decorrido</span>
+              <p aria-label={`${elapsed.days} dias, ${elapsed.hours} horas, ${elapsed.minutes} minutos e ${elapsed.seconds} segundos`}>
+                <span><strong>{elapsed.days}</strong> dias</span>
+                <span><strong>{String(elapsed.hours).padStart(2, "0")}</strong> h</span>
+                <span><strong>{String(elapsed.minutes).padStart(2, "0")}</strong> min</span>
+                <span><strong>{String(elapsed.seconds).padStart(2, "0")}</strong> s</span>
+              </p>
+              <span>{state.startTime ? `Desde ${state.startTime}` : "Horário não informado: contando desde 00:00"}</span>
             </div>}
-          </CardHeader>
-          <CardContent className="relative z-10 space-y-3">
-            <div className="flex justify-between text-xs">
-              <span className="text-muted-foreground">XP total</span>
-              <span className="font-bold text-primary">{totalXP.toLocaleString("pt-BR")}</span>
-            </div>
-            <Progress value={progressPct} className="h-3" />
-            <div className="text-center text-xs text-muted-foreground">
-              {nextLevel
-                ? <>Faltam <span className="font-bold text-foreground">{nextLevel.days - days} dias</span> para o Nível {nextLevel.level}{nextLevel.label ? ` (${nextLevel.label})` : ""}</>
-                : <>Nível máximo atingido</>}
-            </div>
-            <div className="pt-2 text-center text-[10px] text-muted-foreground">
-              Recorde pessoal: <span className="font-bold text-foreground">{state.bestStreakDays} dias</span>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="life-actions">
+            <button type="button" className="cz-pill-link" onClick={() => { setEditTime(state.startTime ?? "00:00"); setTimeOpen(true); }}><Clock aria-hidden /> Ajustar horário</button>
+            <button type="button" className="cz-pill-link" onClick={() => setResetOpen(true)}><RotateCcw aria-hidden /> Reiniciar</button>
+          </div>
+        </section>
 
-        {/* Stats Bars */}
-          <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Zap className="w-5 h-5 text-primary" /> Sistemas Químicos</CardTitle>
-            <CardDescription>Estimativas — recuperam gradualmente com o tempo offline.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(Object.keys(BASE_STATS) as StatKey[]).map((key) => {
-              const cfg = BASE_STATS[key];
-              const value = computeStat(key, days);
-              const good = cfg.inverted ? 100 - value : value;
-              const color = good > 70 ? "bg-emerald-500" : good > 40 ? "bg-amber-500" : "bg-rose-500";
-              return (
-                <div key={key} className="p-4 rounded-xl border bg-card">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-semibold flex items-center gap-2">
-                      <span>{cfg.icon}</span> {cfg.label}
-                      {cfg.inverted && <span className="text-[10px] text-muted-foreground">(menor é melhor)</span>}
-                    </span>
-                    <span className="text-sm font-bold tabular-nums">{value}/100</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                    <div className={cn("h-full transition-all", color)} style={{ width: `${value}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
+        <section className="cz-panel life-city-panel" aria-labelledby="life-city-title">
+          <header className="life-head">
+            <div><h2 id="life-city-title">Cidade Cerebral em Reconstrução</h2><p>Cada distrito representa uma região do seu cérebro voltando à vida.</p></div>
+            <span>{BRAIN_REGIONS.filter(r => days >= r.day).length} de {BRAIN_REGIONS.length}</span>
+          </header>
+          <BrainCity regions={BRAIN_REGIONS} days={days} />
+        </section>
 
-        {/* Brain Regions / Districts */}
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Building2 className="w-5 h-5 text-primary" /> Cidade Cerebral em Reconstrução</CardTitle>
-            <CardDescription>Cada distrito representa uma região do seu cérebro voltando à vida.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {BRAIN_REGIONS.map((r) => {
-              const unlocked = days >= r.day;
-              const Icon = r.icon;
-              return (
-                <div key={r.day} className={cn(
-                  "card-inset p-4 rounded-xl border transition-all",
-                  unlocked ? "bg-primary/5 border-primary/30 shadow-sm" : "bg-secondary/30 border-border/50 opacity-60"
-                )}>
-                  <div className="flex items-start gap-3">
-                    <div className={cn(
-                      "w-11 h-11 rounded-xl flex items-center justify-center shrink-0",
-                      unlocked ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
-                    )}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Dia ~{r.day}</span>
-                        {unlocked && <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">DESBLOQUEADO</span>}
-                      </div>
-                      <p className="font-semibold text-foreground mt-1">{r.name}</p>
-                      <p className="text-xs text-muted-foreground">{r.effect}</p>
-                      <p className="text-[11px] mt-1 italic text-accent">🏙 {r.district}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        {/* Bosses */}
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Skull className="w-5 h-5 text-rose-500" /> Chefes</CardTitle>
-            <CardDescription>Períodos aproximados de maior vulnerabilidade. Marque como derrotado quando passar.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {BOSSES.map((b) => {
-              const reached = days >= b.day;
-              const defeated = state.defeatedBosses.includes(b.id);
-              return (
-                <div key={b.id} className={cn(
-                  "card-inset p-4 rounded-xl border transition-all",
-                  defeated ? "bg-emerald-500/5 border-emerald-500/30" :
-                  reached  ? "bg-rose-500/5 border-rose-500/30 animate-pulse" :
-                             "bg-secondary/30 border-border/50 opacity-60"
-                )}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Dia ~{b.day}</div>
-                      <p className="font-semibold text-foreground mt-1 flex items-center gap-2">
-                        {defeated ? "✅" : "⚔️"} {b.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">{b.desc}</p>
-                    </div>
-                    {reached && !defeated && (
-                      <Button size="sm" variant="outline" onClick={() => defeatBoss(b.id)}>
-                        Derrotei
-                      </Button>
-                    )}
-                    {defeated && <span className="text-xs font-bold text-emerald-500">DERROTADO</span>}
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        {/* Buffs + current chapter */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="glass-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Flame className="w-5 h-5 text-orange-500" /> Buffs Ativos</CardTitle>
-              <CardDescription>Bônus que você acumula ao longo da jornada.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {BUFFS.map((b) => {
-                const active = days >= b.day;
-                return (
-                  <div key={b.day} className={cn(
-                    "card-inset flex items-center justify-between px-3 py-2 rounded-lg border text-sm",
-                    active ? "bg-orange-500/5 border-orange-500/20" : "opacity-50"
-                  )}>
-                    <span className="text-xs font-bold text-muted-foreground w-14">Dia ~{b.day}</span>
-                    <span className={cn("font-semibold", active ? "text-orange-500" : "text-muted-foreground")}>{b.text}</span>
-                    <span className="text-xs">{active ? "✓" : "🔒"}</span>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-
-          <Card className="glass-card relative overflow-hidden border-primary/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Compass className="w-5 h-5 text-primary" /> Ritmo da jornada</CardTitle>
-              <CardDescription>Um próximo passo claro vale mais do que uma coleção de medalhas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="card-inset rounded-2xl border border-primary/15 bg-primary/[0.04] p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="label-mono text-primary/75">{nextMilestone ? "próximo capítulo" : "jornada completa"}</p>
-                    <p className="mt-2 text-lg font-semibold text-foreground">
-                      {nextMilestone ? nextMilestone.title : "Você chegou ao seu marco mais alto"}
-                    </p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                      {nextMilestone ? nextMilestone.detail : "O próximo passo agora é cuidar da continuidade."}
-                    </p>
-                  </div>
-                  <div className="shrink-0 rounded-xl border border-primary/20 bg-primary/10 px-3 py-2 text-right">
-                    <p className="font-mono text-xl font-bold text-primary">{nextMilestone ? nextMilestone.day : 365}</p>
-                    <p className="text-[9px] uppercase tracking-widest text-muted-foreground">dias</p>
-                  </div>
-                </div>
-                <div className="mt-5">
-                  <div className="mb-2 flex justify-between text-[10px] text-muted-foreground">
-                    <span>{days} dias percorridos</span>
-                    <span>{nextMilestone ? `${Math.max(0, nextMilestone.day - days)} restantes` : "marco alcançado"}</span>
-                  </div>
-                  <Progress value={milestoneProgress} className="h-2" />
-                </div>
+        <div className="life-now">
+          <section className="life-chapter" aria-labelledby="life-rhythm-title">
+            <h2 id="life-rhythm-title">Ritmo da jornada</h2>
+            <div className="life-chapter-main">
+              <div>
+                <p>{nextMilestone ? "Próximo capítulo" : "Jornada completa"}</p>
+                <strong>{nextMilestone ? nextMilestone.title : "Você chegou ao seu marco mais alto"}</strong>
+                <p>{nextMilestone ? nextMilestone.detail : "O próximo passo agora é cuidar da continuidade."}</p>
               </div>
-              <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
-                {unlockedMilestonesCount} de {MILESTONES.length} capítulos já atravessados
-              </div>
-            </CardContent>
-          </Card>
+              <span className="life-chapter-day"><strong>{nextMilestone ? nextMilestone.day : 365}</strong> dias</span>
+            </div>
+            <div className="life-bar"><i style={{ width: `${milestoneProgress}%` }} /></div>
+            <div className="life-chapter-foot">
+              <span>{days} dias percorridos</span>
+              <span>{nextMilestone ? `${Math.max(0, nextMilestone.day - days)} restantes` : "marco alcançado"}</span>
+              <span>{unlockedMilestonesCount} de {MILESTONES.length} capítulos já atravessados</span>
+            </div>
+          </section>
+
+          <section className="life-tile" aria-label="Nível">
+            <span className="cz-tile-icon"><Zap size={18} aria-hidden /></span>
+            <strong>Nível {currentLevel.level}{currentLevel.label ? ` ${currentLevel.label}` : ""}</strong>
+            <div className="life-bar"><i style={{ width: `${progressPct}%` }} /></div>
+            <p>{nextLevel
+              ? <>Faltam <b>{nextLevel.days - days} dias</b> para o Nível {nextLevel.level}{nextLevel.label ? ` (${nextLevel.label})` : ""}</>
+              : <>Nível máximo atingido</>}</p>
+            <p>XP total <b>{totalXP.toLocaleString("pt-BR")}</b></p>
+          </section>
+
+          <section className="life-tile is-record">
+            <span className="cz-tile-icon is-alt"><Trophy size={18} aria-hidden /></span>
+            <p>Recorde pessoal <strong>{state.bestStreakDays} dias</strong></p>
+          </section>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground italic pb-6">
+        <div className="cz-grid">
+          <div className="life-column">
+            <section className="cz-panel" aria-labelledby="life-chem-title">
+              <header className="life-head"><div><h2 id="life-chem-title">Sistemas Químicos</h2><p>Estimativas — recuperam gradualmente com o tempo offline.</p></div></header>
+              <ul className="life-chem">
+                {(Object.keys(BASE_STATS) as StatKey[]).map((key) => {
+                  const cfg = BASE_STATS[key];
+                  const value = computeStat(key, days);
+                  const Icon = cfg.icon;
+                  return (
+                    <li key={key}>
+                      <div><Icon size={16} aria-hidden /><span>{cfg.label}{cfg.inverted && <small> (menor é melhor)</small>}</span><strong>{value}/100</strong></div>
+                      <div className={cn("life-bar", cfg.inverted && "is-inverted")}><i style={{ width: `${value}%` }} /><b style={{ left: `${cfg.start}%` }} /></div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="life-hint">O traço em cada barra marca onde você começou.</p>
+            </section>
+
+            <section className="cz-panel" aria-labelledby="life-buffs-title">
+              <header className="life-head"><div><h2 id="life-buffs-title">Buffs Ativos</h2><p>Bônus que você acumula ao longo da jornada.</p></div>
+                <span>{BUFFS.filter(b => days >= b.day).length} de {BUFFS.length}</span></header>
+              <ul className="life-buffs">
+                {BUFFS.map((b) => {
+                  const active = days >= b.day;
+                  return <li key={b.day} className={active ? "is-active" : undefined}>
+                    {active && <Check size={15} aria-hidden />}<strong>{b.text}</strong><small>Dia ~{b.day}</small>
+                    <span className="sr-only">{active ? "ativo" : "ainda não"}</span>
+                  </li>;
+                })}
+              </ul>
+            </section>
+          </div>
+
+          <section className="cz-sheet life-bosses" aria-labelledby="life-bosses-title">
+            <span className="cz-grabber" aria-hidden />
+            <header className="life-head"><div><h2 id="life-bosses-title">Chefes</h2><p>Períodos aproximados de maior vulnerabilidade. Marque como derrotado quando passar.</p></div></header>
+            <ul>
+              {BOSSES.map((b) => {
+                const reached = days >= b.day;
+                const defeated = state.defeatedBosses.includes(b.id);
+                return (
+                  <li key={b.id} className={defeated ? "is-defeated" : reached ? "is-reached" : undefined}>
+                    <span className="cz-avatar" aria-hidden>{defeated ? <Check size={18} /> : <Skull size={18} />}</span>
+                    <div><strong>{b.name}</strong><p>{b.desc}</p></div>
+                    <div className="life-boss-state">
+                      <small>Dia ~{b.day}</small>
+                      {reached && !defeated && <button type="button" onClick={() => defeatBoss(b.id)} aria-label={`Derrotei: ${b.name}`}>Derrotei</button>}
+                      {defeated && <span>Derrotado</span>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+
+        <p className="life-disclaimer">
           Aviso: este app é uma ferramenta motivacional. Não substitui acompanhamento profissional. Se precisar de ajuda: CVV 188.
         </p>
       </main>
+
+      <Dialog open={resetOpen} onOpenChange={setResetOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reiniciar jornada?</DialogTitle>
+            <DialogDescription>
+              Recaídas fazem parte. Seu recorde ({state.bestStreakDays} dias) fica salvo.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setResetOpen(false)}>Cancelar</Button>
+            <Button variant="destructive" onClick={resetJourney}>Reiniciar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={timeOpen} onOpenChange={setTimeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Ajustar horário de início</DialogTitle>
+            <DialogDescription>A data de {journeyDateLabel(state.startDate)} e suas conquistas serão mantidas. Use o horário de Brasília.</DialogDescription>
+          </DialogHeader>
+          <div><label htmlFor="journey-edit-time" className="text-sm font-medium">Horário de início</label><Input id="journey-edit-time" type="time" className="mt-2" value={editTime} onChange={e => setEditTime(e.target.value)} /></div>
+          <DialogFooter><Button variant="ghost" onClick={() => setTimeOpen(false)}>Cancelar</Button><Button onClick={saveTime} disabled={!validJourneyTime(editTime) || journeyStartInstant(state.startDate, editTime) === null || (journeyStartInstant(state.startDate, editTime) ?? Infinity) > now.getTime()}>Salvar horário</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Celebration modal — new milestone unlocked */}
       <Dialog open={!!celebrateMilestone} onOpenChange={(o) => !o && setCelebrateMilestone(null)}>
@@ -529,6 +420,6 @@ export default function NeuroRecoveryPage() {
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

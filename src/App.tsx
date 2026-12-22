@@ -35,7 +35,6 @@ const CartoesNovoPage = lazy(() => import("./pages/CartoesNovo"));
 const InicioPage = lazy(() => import("./pages/Inicio"));
 const AnalysisPreview = lazy(() => import("./pages/analysis-preview/AnalysisPreview"));
 const LifeGamePage = lazy(() => import("./pages/LifeGame"));
-const LifeGameMissions = lazy(() => import("./pages/lifegame/LifeGameMissions"));
 const BetFreeTrail = lazy(() => import("./pages/lifegame/BetFreeTrail"));
 const DesejosPage = lazy(() => import("./pages/Desejos"));
 const AuthPage = lazy(() => import("./pages/Auth"));
@@ -135,7 +134,7 @@ function AppRoutes() {
             <Route path="/planos/desejos" element={<DesejosPage />} />
             <Route path="/planos/carreira" element={<CarreiraPage />} />
             <Route path="/planos/simulador" element={<SimuladorPage />} />
-            <Route path="/lifegame" element={<LifeGameMissions key={user.id} userId={user.id} />} />
+            <Route path="/lifegame" element={<LegacyRedirect to="/lifegame/jornada" />} />
             <Route path="/lifegame/jornada" element={<LifeGamePage />} />
             <Route path="/lifegame/trilha" element={<BetFreeTrail key={user.id} />} />
             <Route path="/mais" element={<MaisPage />} />

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flag, LocateFixed, LockKeyhole, ShieldAlert, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flag, LocateFixed, LockKeyhole, ShieldAlert, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useLifeGameState } from "@/hooks/useLifeGameState";
 import { journeyDateLabel, journeyDays } from "@/lib/lifeGameDates";
 import { TRAIL_STOPS, trailDateLabel, trailProgress } from "@/lib/betFreeTrail";
+import "@/styles/pages/cards-preview.css";
 import "./lifegame.css";
 import "./trail.css";
 
@@ -56,22 +57,16 @@ export default function BetFreeTrail() {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
 
-  const heading = <div className="life-missions-heading">
-    <h1>Trilha sem apostas</h1>
-    <div className="life-trail-links">
-      <Link to="/lifegame"><ArrowLeft size={16} aria-hidden /> Missões</Link>
-      <Link to="/lifegame/jornada">Minha jornada</Link>
-    </div>
-  </div>;
+  const heading = <h2 className="sr-only">Trilha sem apostas</h2>;
 
   if (!journey.startDate) {
-    return <main className="life-missions life-trail-page">
+    return <main className="cz-page life-game life-trail-page">
       {heading}
-      <section className="life-trail-empty">
+      <section className="cz-panel life-trail-empty">
         <Flag size={28} aria-hidden />
-        <h2>A trilha começa no dia em que você parou de apostar</h2>
+        <h3>A trilha começa no dia em que você parou de apostar</h3>
         <p>Informe a data em Minha jornada. A trilha usa essa mesma data para mostrar cada marco do período sem apostas.</p>
-        <Link to="/lifegame/jornada" className="life-primary">Informar quando parei</Link>
+        <Link to="/lifegame/jornada" className="life-accent-pill">Informar quando parei</Link>
       </section>
     </main>;
   }
@@ -85,7 +80,7 @@ export default function BetFreeTrail() {
   const marker = trail.segmentIndex >= total ? { x: xOf(total), y: yOf(total) } : pointOn(trail.segmentIndex, trail.segmentProgress);
   const height = yOf(total) + TOP;
   const detail = (headingId: string) => <>
-      <p className="life-trail-eyebrow">Marco {current + 1} de {total} · dia {stop.day}</p>
+      <p className="life-trail-eyebrow">Marco {current + 1} de {total}, dia {stop.day}</p>
       <h2 id={headingId}>{stop.title}</h2>
       <p className={`life-trail-status is-${stop.status}`}>
         {stop.status === "reached" ? <>Alcançado em {trailDateLabel(stop.date)}</>
@@ -96,29 +91,31 @@ export default function BetFreeTrail() {
       <p className="life-trail-text">{stop.detail}</p>
       {stop.watch && <div className="life-trail-watch-box"><ShieldAlert size={16} aria-hidden /><p><strong>Fique atento:</strong> {stop.watch}</p></div>}
       <div className="life-trail-nav">
-        <button type="button" className="life-secondary" disabled={current === 0} onClick={() => setSelected(current - 1)}><ChevronLeft size={16} aria-hidden /> Anterior</button>
-        <button type="button" className="life-secondary" disabled={current === total - 1} onClick={() => setSelected(current + 1)}>Próximo <ChevronRight size={16} aria-hidden /></button>
+        <button type="button" className="life-pill" disabled={current === 0} onClick={() => setSelected(current - 1)}><ChevronLeft size={16} aria-hidden /> Anterior</button>
+        <button type="button" className="life-pill" disabled={current === total - 1} onClick={() => setSelected(current + 1)}>Próximo <ChevronRight size={16} aria-hidden /></button>
       </div>
   </>;
   const goToMarker = () => markerRef.current?.scrollIntoView({ block: "center" });
 
-  return <main className="life-missions life-trail-page">
+  return <main className="cz-page life-game life-trail-page">
     {heading}
-    <section className="life-trail-summary" aria-label="Resumo do período sem apostas">
-      <div><strong className="life-trail-days">{days}</strong><span>{dayWord(days)} sem apostar</span></div>
-      <dl>
-        <div><dt>Desde</dt><dd>{journeyDateLabel(startDate)}</dd></div>
+    <section className="cz-hero" aria-label="Resumo do período sem apostas">
+      <div>
+        <p className="cz-eyebrow">Desde {journeyDateLabel(startDate)}</p>
+        <strong className="cz-total life-days">{days} {dayWord(days)} sem apostar</strong>
+        <p className="cz-sub">{trail.next ? <>Próximo marco: <strong>{trail.next.title}</strong>, em {trail.next.daysLeft} {dayWord(trail.next.daysLeft)} ({trailDateLabel(trail.next.date)}).</> : <>Você chegou ao fim da trilha: um ano sem apostar.</>}</p>
+      </div>
+      <dl className="life-trail-facts">
         <div><dt>Marcos</dt><dd>{trail.reached} de {total}</dd></div>
         <div><dt>Recorde</dt><dd>{Math.max(journey.bestStreakDays, days)} {dayWord(Math.max(journey.bestStreakDays, days))}</dd></div>
       </dl>
-      <p>{trail.next ? <>Próximo marco: <strong>{trail.next.title}</strong>, em {trail.next.daysLeft} {dayWord(trail.next.daysLeft)} ({trailDateLabel(trail.next.date)}).</> : <>Você chegou ao fim da trilha: um ano sem apostar.</>}</p>
     </section>
 
     <div className="life-trail-layout">
-      <section className="life-trail-map" aria-labelledby="life-trail-map-title">
-        <header className="life-panel-heading">
+      <section className="cz-panel life-trail-map" aria-labelledby="life-trail-map-title">
+        <header className="life-head">
           <div><h2 id="life-trail-map-title">O caminho</h2><p>Toque em um marco para ver o que ele significa e quando chega.</p></div>
-          <button type="button" className="life-secondary" onClick={goToMarker}><LocateFixed size={16} aria-hidden /> Onde estou</button>
+          <button type="button" className="life-pill" onClick={goToMarker}><LocateFixed size={16} aria-hidden /> Onde estou</button>
         </header>
         <div className={`life-trail-canvas${selected !== null && selected >= total - 2 ? " has-end-callout" : ""}`} style={{ height }}>
           <svg className="life-trail-svg" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -156,11 +153,11 @@ export default function BetFreeTrail() {
         </div>
       </section>
 
-      <aside className="life-trail-detail" aria-live="polite" aria-labelledby="life-trail-detail-title">
+      <aside className="cz-panel life-trail-detail" aria-live="polite" aria-labelledby="life-trail-detail-title">
         {detail("life-trail-detail-title")}
       </aside>
     </div>
 
-    <p className="life-storage-note">Os dias contam a partir da data informada em Minha jornada, no horário de Brasília. Para ajustar a data ou recomeçar depois de uma recaída, use Minha jornada: recaídas fazem parte, e o recorde fica salvo. Se a vontade apertar, converse com alguém. O CVV atende de graça pelo 188, 24 horas, e os Jogadores Anônimos têm reuniões gratuitas.</p>
+    <p className="life-disclaimer">Os dias contam a partir da data informada em Minha jornada, no horário de Brasília. Para ajustar a data ou recomeçar depois de uma recaída, use Minha jornada: recaídas fazem parte, e o recorde fica salvo. Se a vontade apertar, converse com alguém. O CVV atende de graça pelo 188, 24 horas, e os Jogadores Anônimos têm reuniões gratuitas.</p>
   </main>;
 }
