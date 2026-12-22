@@ -81,25 +81,27 @@
 
 /* ── Agora ── */
 .life-now { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 16px; }
-.life-chapter { display: flex; flex-direction: column; padding: 22px; border-radius: var(--cz-radius); background: var(--life-next); color: #15123b; }
-.life-chapter h2 { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.life-chapter { display: flex; flex-direction: column; padding: 22px; border-radius: var(--cz-radius); background: color-mix(in srgb, var(--life-next) 18%, var(--sc-panel)); }
+.life-chapter p, .life-chapter-foot, .life-chapter-day { color: var(--sc-ink-2); }
 .life-chapter-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 12px 0 18px; }
 .life-chapter-main > div > strong { display: block; margin: 1px 0 4px; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
 .life-chapter-main p { font-size: 14px; line-height: 1.45; }
 .life-chapter-day { flex-shrink: 0; text-align: right; font-size: 13px; line-height: 1.2; }
-.life-chapter-day strong { display: block; font-family: var(--font-display); font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
-.life-chapter .life-bar, .light .life-game .life-chapter .life-bar { margin-top: auto; background: rgb(21 18 59 / 0.18); }
-.life-chapter .life-bar i, .light .life-game .life-chapter .life-bar i { background: #15123b; }
+.life-chapter-day strong { display: block; color: var(--life-next-text); font-family: var(--font-display); font-size: 40px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+.life-chapter .life-bar { margin-top: auto; background: color-mix(in srgb, var(--life-next) 22%, transparent); }
+.life-chapter .life-bar i { background: var(--life-next); }
+.light .life-game .life-chapter .life-bar { background: color-mix(in srgb, var(--life-next) 45%, transparent); }
+.light .life-game .life-chapter .life-bar i { background: #7d75e6; }
 .life-chapter-foot { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .life-chapter-foot span:last-child { margin-left: auto; }
 
-.life-tile { display: flex; flex-direction: column; gap: 8px; padding: 22px; border: 1px solid var(--sc-line); border-radius: var(--cz-radius); background: var(--sc-panel); }
-.life-tile .cz-tile-icon { margin-bottom: auto; }
-.life-tile strong { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+.life-tile { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: var(--cz-radius); background: var(--sc-panel); }
+.life-tile .life-bar { margin-top: auto; }
+.life-tile strong { font-family: var(--font-display); font-size: 32px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
 .life-tile p { font-size: 13px; color: var(--sc-ink-2); font-variant-numeric: tabular-nums; }
 .life-tile p :is(b, strong) { color: var(--sc-ink); }
 .life-tile p b { font-weight: 600; }
-.life-tile.is-record strong { display: block; margin-top: 2px; }
+.life-tile.is-record p { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; height: 100%; font-size: 14px; }
 
 /* ── Sistemas e buffs ── */
 .life-column { display: grid; gap: 16px; align-content: start; }
@@ -127,12 +129,12 @@
 .life-bosses li p { margin-top: 2px; font-size: 13px; line-height: 1.4; opacity: 0.7; }
 .life-bosses .cz-avatar { background: color-mix(in srgb, currentColor 9%, transparent); }
 .life-bosses .is-defeated .cz-avatar { background: var(--life-lit); color: var(--cz-ink-dark); }
-.life-bosses .is-reached .cz-avatar { background: hsl(var(--background)); color: hsl(var(--foreground)); }
+.life-bosses .is-reached .cz-avatar { box-shadow: inset 0 0 0 2px currentColor; }
 .life-boss-state { display: grid; justify-items: end; gap: 4px; font-size: 13px; }
 .life-boss-state small { font-size: 12.5px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .life-boss-state span { font-weight: 600; }
-.life-boss-state button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: hsl(var(--background)); color: hsl(var(--foreground)); font-weight: 600; }
-.life-boss-state button:hover { opacity: 0.86; }
+.life-boss-state button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font-weight: 600; }
+.life-boss-state button:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 
 .life-disclaimer { max-width: 78ch; font-size: 13px; line-height: 1.55; color: var(--sc-ink-2); }
 

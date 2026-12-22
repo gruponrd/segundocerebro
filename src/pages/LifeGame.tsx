@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowUpRight, Brain, Zap, Shield, Sparkles, RotateCcw, Calendar, Skull, Building2, BookOpen, TreePine, Check, Clock, Compass, Flag, FlaskConical, Gauge, Moon, Target, Trophy, Waves, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Brain, Zap, Shield, Sparkles, RotateCcw, Calendar, Skull, Building2, BookOpen, TreePine, Check, Clock, Compass, Flag, FlaskConical, Gauge, Moon, Target, Waves, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useLifeGameState } from "@/hooks/useLifeGameState";
@@ -290,7 +290,6 @@ export default function NeuroRecoveryPage() {
           </section>
 
           <section className="life-tile" aria-label="Nível">
-            <span className="cz-tile-icon"><Zap size={18} aria-hidden /></span>
             <strong>Nível {currentLevel.level}{currentLevel.label ? ` ${currentLevel.label}` : ""}</strong>
             <div className="life-bar"><i style={{ width: `${progressPct}%` }} /></div>
             <p>{nextLevel
@@ -300,7 +299,6 @@ export default function NeuroRecoveryPage() {
           </section>
 
           <section className="life-tile is-record">
-            <span className="cz-tile-icon is-alt"><Trophy size={18} aria-hidden /></span>
             <p>Recorde pessoal <strong>{state.bestStreakDays} dias</strong></p>
           </section>
         </div>

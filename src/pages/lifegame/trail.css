@@ -2,7 +2,7 @@
 .life-trail-page .cz-sub { font-size: 14px; }
 .life-trail-page .cz-sub strong { color: var(--sc-ink); font-weight: 600; }
 .life-trail-facts { display: flex; gap: 12px; }
-.life-trail-facts > div { min-width: 118px; padding: 14px 18px; border: 1px solid var(--sc-line); border-radius: 20px; background: var(--sc-panel); }
+.life-trail-facts > div { min-width: 118px; padding: 14px 18px; border-radius: 20px; background: var(--sc-panel); }
 .life-trail-facts dd { font-family: var(--font-display); font-size: 21px; letter-spacing: -.02em; white-space: nowrap; }
 
 .life-trail-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); align-items: start; gap: 16px; }
