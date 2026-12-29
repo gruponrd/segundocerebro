@@ -24,7 +24,7 @@ export const MIN_COVERED_MONTHS = 4;
 /** Quantos meses de saída a página compara lado a lado. */
 export const EXIT_OPTIONS = 8;
 
-/** expenses: custos fixos do mês (lançamentos manuais de saída do Fluxo); installments: lançamentos de Cartões; balance: sem a rescisão. */
+/** expenses: custos fixos do mês (as Saídas diretas dele no Fluxo); installments: lançamentos de Cartões; balance: sem a rescisão. */
 export interface CareerMonth { period: number; insurance: number; extra: number; expenses: number; installments: number; cost: number; balance: number }
 export interface CareerCandidate {
   period: number;
@@ -38,27 +38,55 @@ export interface CareerCandidate {
 
 export const hasInsurance = (plan: CareerPlan) => plan.insuranceAmount > 0 && plan.insuranceInstallments > 0;
 
+export interface FixedCostItem { label: string; amount: number; paid: boolean }
+/** source: mês de onde vieram os lançamentos; total: soma deles; open: o que ainda falta sair no mês pedido. */
+export interface FixedCosts { source: number; total: number; open: number; items: FixedCostItem[] }
+
 /**
- * Custos fixos vindos do Fluxo: os lançamentos manuais de saída do mês atual. Se o mês atual não tem
- * nenhum, usa o último mês anterior com lançamentos; se também não houver, o primeiro mês seguinte.
+ * Custos fixos de cada mês: o total de "Saídas diretas" daquele mês no Fluxo. Assim um gasto pontual fica
+ * só no mês em que foi lançado. Um mês ainda sem lançamentos repete o último mês anterior que tem algum;
+ * se não houver, o primeiro seguinte. Devolve null quando não há nenhuma saída direta lançada.
  */
-export function fixedCostsFromFlow(months: CashflowMonth[], nowPeriod = saoPauloPeriod()) {
-  const withEntries = months
-    .map(month => ({ month, period: cashflowPeriod(month) }))
-    .filter((item): item is { month: CashflowMonth; period: number } => item.period !== undefined && item.month.expenses.some(entry => Number.isFinite(entry.amount) && entry.amount > 0));
-  const pick = withEntries.find(item => item.period === nowPeriod)
-    ?? withEntries.filter(item => item.period < nowPeriod).sort((a, b) => b.period - a.period)[0]
-    ?? withEntries.filter(item => item.period > nowPeriod).sort((a, b) => a.period - b.period)[0];
-  if (!pick) return null;
-  const items = pick.month.expenses.filter(entry => Number.isFinite(entry.amount) && entry.amount > 0).map(entry => ({ label: entry.label || "Saída sem nome", amount: entry.amount, paid: entry.paid === true }));
-  return { period: pick.period, total: items.reduce((sum, item) => sum + cents(item.amount), 0) / 100, items };
+export function fixedCostsByMonth(months: CashflowMonth[]): ((period: number) => FixedCosts) | null {
+  const entries = new Map<number, FixedCostItem[]>();
+  for (const month of months) {
+    const period = cashflowPeriod(month);
+    if (period === undefined || entries.has(period)) continue;
+    const items = month.expenses.filter(entry => Number.isFinite(entry.amount) && entry.amount > 0).map(entry => ({ label: entry.label || "Saída sem nome", amount: entry.amount, paid: entry.paid === true }));
+    if (items.length) entries.set(period, items);
+  }
+  if (!entries.size) return null;
+  const periods = [...entries.keys()].sort((a, b) => a - b);
+  const sum = (items: FixedCostItem[]) => items.reduce((total, item) => total + cents(item.amount), 0) / 100;
+  return period => {
+    const source = periods.filter(item => item <= period).pop() ?? periods[0];
+    const items = entries.get(source)!;
+    const total = sum(items);
+    /* O que já foi pago no próprio mês já saiu do guardado; num mês repetido, tudo ainda vai sair. */
+    return { source, total, open: source === period ? sum(items.filter(item => !item.paid)) : total, items };
+  };
+}
+
+/** Os custos fixos dos próximos meses, juntando os meses seguidos que têm os mesmos lançamentos. */
+export function fixedCostGroups(months: CashflowMonth[], nowPeriod = saoPauloPeriod(), count = 12) {
+  const fixedIn = fixedCostsByMonth(months);
+  const groups: { from: number; to: number; costs: FixedCosts }[] = [];
+  if (!fixedIn) return groups;
+  const key = (costs: FixedCosts) => JSON.stringify([costs.open, costs.items.map(item => `${item.label.trim().toLowerCase()}|${cents(item.amount)}`).sort()]);
+  for (let period = nowPeriod; period < nowPeriod + count; period++) {
+    const costs = fixedIn(period);
+    const last = groups[groups.length - 1];
+    if (last && key(last.costs) === key(costs)) last.to = period;
+    else groups.push({ from: period, to: period, costs });
+  }
+  return groups;
 }
 
 /*
  * Em que mês dá para sair do trabalho sem mexer na rescisão.
  * - Custo de cada mês = custos fixos + lançamentos de Cartões daquele mês. É a mesma conta antes e
- *   depois da saída. Custo fixo é todo lançamento manual de saída do Fluxo: a soma do mês atual (ver
- *   fixedCostsFromFlow) se repete em todos os meses; no mês atual saem só os ainda não pagos.
+ *   depois da saída. Custo fixo é o total de "Saídas diretas" daquele mês no Fluxo (ver
+ *   fixedCostsByMonth); o que já foi pago nele não sai de novo.
  * - O mês atual é um mês de trabalho: entra a renda atual e saem os custos dele (com as parcelas
  *   atrasadas). "Guardado hoje" é o que já está guardado, sem o salário deste mês.
  * - Cada mês seguinte é testado como mês de saída, já sem a renda do emprego. A partir dele entram só
@@ -70,10 +98,7 @@ export function fixedCostsFromFlow(months: CashflowMonth[], nowPeriod = saoPaulo
  * - newIncome, newIncomeDelay e reserveMonths ficam guardados no plano, mas não entram na conta.
  */
 export function careerProjection(plan: CareerPlan, banks: Bank[], months: CashflowMonth[] = [], withInsurance = hasInsurance(plan), nowPeriod = saoPauloPeriod()) {
-  const fromFlow = fixedCostsFromFlow(months, nowPeriod);
-  const fixed = fromFlow ? cents(fromFlow.total) : cents(plan.monthlyExpenses);
-  /* Neste mês, o que já foi pago já saiu do guardado. */
-  const fixedNow = fromFlow && fromFlow.period === nowPeriod ? fromFlow.items.reduce((sum, item) => sum + (item.paid ? 0 : cents(item.amount)), 0) : fixed;
+  const fixedIn = fixedCostsByMonth(months);
   const scheduled = new Map<number, number>();
   let overdue = 0, unknown = 0;
   for (const bank of banks) {
@@ -91,7 +116,7 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
   }
   const insured = withInsurance && hasInsurance(plan);
   const installmentsIn = (period: number) => period === nowPeriod ? overdue : scheduled.get(period) ?? 0;
-  const expensesIn = (period: number) => period === nowPeriod ? fixedNow : fixed;
+  const expensesIn = (period: number) => cents(fixedIn ? fixedIn(period).open : plan.monthlyExpenses);
   const coveredMonths = Math.max(MIN_COVERED_MONTHS, insured ? plan.insuranceDelay + plan.insuranceInstallments : 0);
   const workingMonth = (period: number) => cents(plan.currentIncome) - expensesIn(period) - installmentsIn(period);
 
@@ -138,11 +163,10 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
     unknown,
     /** Saídas dos próximos 12 meses, a partir do mês atual: parcelas de Cartões (amount, com as atrasadas) e custos fixos. */
     upcoming,
-    /** Custos fixos de todo mês: os lançamentos manuais do Fluxo; null quando não há nenhum e vale o valor do plano. */
-    fixedCosts: fromFlow,
-    monthlyFixed: fixed / 100,
+    /** Verdadeiro quando os custos fixos vêm das Saídas diretas do Fluxo; sem nenhuma, vale o valor do plano. */
+    fixedFromFlow: fixedIn !== null,
     /** Este mês, ainda trabalhando: custos fixos ainda não pagos, parcelas e o que sobra da renda atual. */
-    thisMonth: { expenses: fixedNow / 100, installments: installmentsIn(nowPeriod) / 100, surplus: workingMonth(nowPeriod) / 100 },
+    thisMonth: { expenses: expensesIn(nowPeriod) / 100, installments: installmentsIn(nowPeriod) / 100, surplus: workingMonth(nowPeriod) / 100 },
     /** Sem mês possível: a saída que chega mais perto, o mês mais apertado e quanto falta para não ficar negativo. */
     closest: !first && best ? { ...best, shortfall: -best.lowest } : null,
     /** Continuando no trabalho até a saída: o mês em que o guardado fica mais baixo, se ficar negativo. */
