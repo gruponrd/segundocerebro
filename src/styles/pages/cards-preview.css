@@ -44,6 +44,33 @@
   padding: 4px 4px 8px; margin: -4px -4px 0;
 }
 .cz-cards::-webkit-scrollbar { display: none; }
+
+/* Setas e slider da fila de cartões: só com mouse. No toque, a fila é arrastada com o dedo. */
+.cz-rail-arrows, .cz-rail-slider { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .cz-rail-head { align-items: center; }
+  .cz-rail-arrows { display: flex; gap: 8px; }
+  .cz-rail-slider { display: block; }
+}
+.cz-rail-nav { display: flex; align-items: center; gap: 16px; }
+.cz-rail-nav > span { font-size: 13px; color: var(--sc-ink-2); }
+.cz-rail-arrows button {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px;
+  background: var(--sc-panel); color: var(--sc-ink); transition: background-color 160ms ease, opacity 160ms ease;
+}
+.cz-rail-arrows button:hover:not(:disabled) { background: var(--sc-inset); }
+.cz-rail-arrows button:disabled { opacity: 0.4; cursor: default; }
+.cz-rail-slider {
+  --cz-track: color-mix(in srgb, var(--sc-ink) 16%, transparent);
+  appearance: none; -webkit-appearance: none; width: min(320px, 100%); height: 28px; margin: 4px auto 0; background: none; cursor: pointer;
+}
+.cz-rail-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--cz-track); }
+.cz-rail-slider::-moz-range-track { height: 6px; border-radius: 6px; background: var(--cz-track); }
+.cz-rail-slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 72px; height: 12px; margin-top: -3px; border: 0; border-radius: 12px; background: var(--sc-ink); cursor: grab; }
+.cz-rail-slider::-moz-range-thumb { width: 72px; height: 12px; border: 0; border-radius: 12px; background: var(--sc-ink); cursor: grab; }
+.cz-rail-slider:active::-webkit-slider-thumb { cursor: grabbing; }
+.cz-rail-slider:active::-moz-range-thumb { cursor: grabbing; }
+.cz-rail-slider:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; border-radius: 8px; }
 .cz-card {
   --cz-tone: #2a66ff;
   position: relative; aspect-ratio: 1.6; scroll-snap-align: start; border-radius: var(--cz-radius);
@@ -93,6 +120,8 @@
 
 .cz-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 18px; padding: 2px; }
 .cz-filters::-webkit-scrollbar { display: none; }
+/* Com mouse não dá para arrastar: os filtros quebram em linhas para todos ficarem à vista. */
+@media (hover: hover) and (pointer: fine) { .cz-filters { flex-wrap: wrap; } }
 .cz-filters button {
   flex-shrink: 0; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--sc-inset);
   color: var(--sc-ink-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: background-color 160ms ease, color 160ms ease;

@@ -9,6 +9,7 @@ import { bankCategoryLabel, isInvestmentBank } from "@/lib/bankCategory";
 import { calendarDate } from "@/lib/calendarDate";
 import { CardPurchaseButton } from "@/components/CardPurchaseForm";
 import { AddBankCard } from "@/components/AddBankCard";
+import { CardRail } from "@/components/CardRail";
 import { BankLogo } from "@/components/BankLogo";
 import { CardChip, Contactless } from "@/components/CardChip";
 import { BankDetailSheet } from "@/components/BankDetailSheet";
@@ -131,8 +132,7 @@ export default function CartoesNovoPage() {
     </section>
 
     <section className="cz-wallet" aria-label="Meus cartões">
-      <div className="cz-row-head"><h2>Meus cartões</h2><span>{banks.length} {banks.length === 1 ? "cartão" : "cartões"}</span></div>
-      <div className="cz-cards" role="list">
+      <CardRail title="Meus cartões" count={banks.length}>
         {banks.map(bank => {
           const pct = bank.limitTotal > 0 ? Math.min(100, (bank.limitUsed / bank.limitTotal) * 100) : 0;
           const bill = cardSpendingForMonth([bank], selected.month, selected.year);
@@ -157,7 +157,7 @@ export default function CartoesNovoPage() {
           </div>;
         })}
         <div role="listitem" className="cz-card cz-card-add"><AddBankCard onAdd={store.addBank} /></div>
-      </div>
+      </CardRail>
     </section>
 
     <div className="cz-grid">
