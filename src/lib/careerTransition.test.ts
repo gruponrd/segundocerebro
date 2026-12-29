@@ -16,7 +16,7 @@ describe("projeção de mudança de trabalho", () => {
     expect(result.coveredMonths).toBe(4);
     expect(result.first).toMatchObject({ period: start + 3, starting: 10000, lowest: 2000, lowestPeriod: start + 6 });
     expect(result.first?.timeline).toHaveLength(4);
-    expect(result.first?.timeline[0]).toEqual({ period: start + 3, income: 0, insurance: 0, severance: 0, expenses: 2000, installments: 0, balance: 8000 });
+    expect(result.first?.timeline[0]).toEqual({ period: start + 3, insurance: 0, extra: 0, expenses: 2000, installments: 0, cost: 2000, balance: 8000 });
     expect(result.upcoming.slice(0, 3).map(month => month.amount)).toEqual([0, 0, 1000]);
     expect(result.upcoming[0]).toEqual({ period: start, amount: 0, expenses: 2000 });
     expect(result.fixedCosts).toBeNull();
@@ -72,14 +72,42 @@ describe("projeção de mudança de trabalho", () => {
     expect(careerProjection(plan, [unknown], [], false, start)).toMatchObject({ unknown: 1, first: null });
   });
 
-  it("acrescenta a rescisão apenas no mês da saída", () => {
-    const result = careerProjection({ ...plan, severance: 3000 }, [], [], false, start);
-    expect(result.first?.period).toBe(start + 1);
-    expect(result.first?.starting).toBe(8000);
-    expect(result.first?.timeline[0].severance).toBe(3000);
-    expect(result.first?.timeline.slice(1).every(month => month.severance === 0)).toBe(true);
+  it("não usa a rescisão para pagar custos: ela não muda a data nem o saldo", () => {
+    const without = careerProjection({ ...insured, severance: 0 }, [bank], [], true, start);
+    const withSeverance = careerProjection({ ...insured, severance: 12000 }, [bank], [], true, start);
+    expect(withSeverance).toEqual(without);
     const { severance: _unused, ...oldPlan } = { ...plan, severance: 3000 };
     expect(normalizeCareerPlan(oldPlan)).toMatchObject({ savings: 2000, severance: 0 });
+  });
+
+  it("diz quanto extra por mês falta em cada saída, e esse extra faz a saída fechar", () => {
+    const tight = { ...insured, insuranceAmount: 1500 };
+    const result = careerProjection(tight, [bank], [], true, start);
+    expect(result.options).toHaveLength(8);
+    expect(result.options.map(option => option.period)).toEqual(Array.from({ length: 8 }, (_, index) => start + 1 + index));
+    /* Saindo em janeiro com 1.000: −1.000 no 1º mês; em fevereiro entram 1.500 e saem 3.000: −2.500; depois −500 por mês. */
+    const january = result.options[0];
+    expect(january.timeline.map(month => month.balance)).toEqual([-1000, -2500, -3000, -3500, -4000]);
+    expect(january.extraNeeded).toBe(1250);
+    const enough = careerProjection({ ...tight, extraIncome: 1250 }, [bank], [], true, start);
+    expect(enough.first).toMatchObject({ period: start + 1, lowest: 0, extraNeeded: 0 });
+    expect(enough.first?.timeline.every(month => month.extra === 1250)).toBe(true);
+    expect(careerProjection({ ...tight, extraIncome: 1249 }, [bank], [], true, start).options[0].extraNeeded).toBe(1);
+  });
+
+  it("o custo de cada mês é custo fixo mais Cartões, igual trabalhando ou depois da saída", () => {
+    const result = careerProjection(insured, [bank], [], true, start);
+    for (const option of result.options) for (const month of option.timeline) {
+      const planned = result.upcoming.find(item => item.period === month.period);
+      if (planned) expect(month.cost).toBe(planned.expenses + planned.amount);
+    }
+  });
+
+  it("a nova atividade guardada em planos antigos não entra na conta, e o extra só é guardado quando existe", () => {
+    expect(careerProjection({ ...insured, newIncome: 6000, newIncomeDelay: 0 }, [bank], [], true, start)).toEqual(careerProjection(insured, [bank], [], true, start));
+    expect(normalizeCareerPlan(plan)).not.toHaveProperty("extraIncome");
+    expect(normalizeCareerPlan({ ...plan, extraIncome: 0 })).not.toHaveProperty("extraIncome");
+    expect(normalizeCareerPlan({ ...plan, extraIncome: 350.5 }).extraIncome).toBe(350.5);
   });
 
   it("trata cada lançamento manual do Fluxo como custo fixo de todo mês", () => {

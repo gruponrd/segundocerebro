@@ -6,22 +6,35 @@ import { installmentPeriods } from "./installmentDates";
 export interface CareerPlan {
   savings: number; currentIncome: number; monthlyExpenses: number; newIncome: number;
   newIncomeDelay: number; reserveMonths: number; insuranceAmount: number; insuranceInstallments: number; insuranceDelay: number; severance: number;
+  /** Extra por mês depois da saída, somado ao seguro. Ausente quando não há. */
+  extraIncome?: number;
 }
 export const DEFAULT_CAREER_PLAN: CareerPlan = { savings: 0, currentIncome: 0, monthlyExpenses: 0, newIncome: 0, newIncomeDelay: 0, reserveMonths: 6, insuranceAmount: 0, insuranceInstallments: 0, insuranceDelay: 1, severance: 0 };
 export function normalizeCareerPlan(value: unknown): CareerPlan {
   const input = value && typeof value === "object" ? value as Partial<CareerPlan> : {};
   const bounded = (v: unknown, fallback: number, max: number, integer = false) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? (integer ? Math.floor(v) : Math.round(v * 100) / 100) : fallback;
-  return { savings: bounded(input.savings, 0, 99999999), currentIncome: bounded(input.currentIncome, 0, 99999999), monthlyExpenses: bounded(input.monthlyExpenses, 0, 99999999), newIncome: bounded(input.newIncome, 0, 99999999), newIncomeDelay: bounded(input.newIncomeDelay, 0, 24, true), reserveMonths: bounded(input.reserveMonths, 6, 24, true), insuranceAmount: bounded(input.insuranceAmount, 0, 99999999), insuranceInstallments: bounded(input.insuranceInstallments, 0, 5, true), insuranceDelay: bounded(input.insuranceDelay, 1, 12, true), severance: bounded(input.severance, 0, 99999999) };
+  const extraIncome = bounded(input.extraIncome, 0, 99999999);
+  return { ...(extraIncome > 0 ? { extraIncome } : {}), savings: bounded(input.savings, 0, 99999999), currentIncome: bounded(input.currentIncome, 0, 99999999), monthlyExpenses: bounded(input.monthlyExpenses, 0, 99999999), newIncome: bounded(input.newIncome, 0, 99999999), newIncomeDelay: bounded(input.newIncomeDelay, 0, 24, true), reserveMonths: bounded(input.reserveMonths, 6, 24, true), insuranceAmount: bounded(input.insuranceAmount, 0, 99999999), insuranceInstallments: bounded(input.insuranceInstallments, 0, 5, true), insuranceDelay: bounded(input.insuranceDelay, 1, 12, true), severance: bounded(input.severance, 0, 99999999) };
 }
 
 const cents = (n: number) => Math.round(n * 100);
 
 /** Meses que a saída precisa aguentar, no mínimo, mesmo sem seguro informado. */
 export const MIN_COVERED_MONTHS = 4;
+/** Quantos meses de saída a página compara lado a lado. */
+export const EXIT_OPTIONS = 8;
 
-/** expenses: custos fixos do mês (lançamentos manuais de saída do Fluxo); installments: parcelas de Cartões. */
-export interface CareerMonth { period: number; income: number; insurance: number; severance: number; expenses: number; installments: number; balance: number }
-export interface CareerCandidate { period: number; starting: number; lowest: number; lowestPeriod: number; ending: number; timeline: CareerMonth[] }
+/** expenses: custos fixos do mês (lançamentos manuais de saída do Fluxo); installments: lançamentos de Cartões; balance: sem a rescisão. */
+export interface CareerMonth { period: number; insurance: number; extra: number; expenses: number; installments: number; cost: number; balance: number }
+export interface CareerCandidate {
+  period: number;
+  /** Guardado ao sair, sem a rescisão. */
+  starting: number;
+  lowest: number; lowestPeriod: number; ending: number;
+  /** Extra por mês, além do informado, que falta para esta saída fechar sem usar a rescisão. Zero quando já fecha. */
+  extraNeeded: number;
+  timeline: CareerMonth[];
+}
 
 export const hasInsurance = (plan: CareerPlan) => plan.insuranceAmount > 0 && plan.insuranceInstallments > 0;
 
@@ -42,19 +55,19 @@ export function fixedCostsFromFlow(months: CashflowMonth[], nowPeriod = saoPaulo
 }
 
 /*
- * Em que mês dá para sair do trabalho.
- * - O mês atual é um mês de trabalho: entra a renda atual, saem os custos fixos e as parcelas que
- *   vencem nele (com as atrasadas). "Guardado hoje" é o que já está guardado, sem o salário deste mês.
- * - Cada mês seguinte é testado como mês de saída, já sem a renda do emprego. No mês da saída entra a
- *   rescisão; depois, o seguro-desemprego nos meses informados.
- * - A saída serve quando o dinheiro não fica negativo em nenhum mês até a última parcela do seguro
+ * Em que mês dá para sair do trabalho sem mexer na rescisão.
+ * - Custo de cada mês = custos fixos + lançamentos de Cartões daquele mês. É a mesma conta antes e
+ *   depois da saída. Custo fixo é todo lançamento manual de saída do Fluxo: a soma do mês atual (ver
+ *   fixedCostsFromFlow) se repete em todos os meses; no mês atual saem só os ainda não pagos.
+ * - O mês atual é um mês de trabalho: entra a renda atual e saem os custos dele (com as parcelas
+ *   atrasadas). "Guardado hoje" é o que já está guardado, sem o salário deste mês.
+ * - Cada mês seguinte é testado como mês de saída, já sem a renda do emprego. A partir dele entram só
+ *   o seguro-desemprego, nos meses informados, e o extra mensal, se houver.
+ * - A rescisão nunca paga custo nenhum: fica inteira, como margem.
+ * - A saída serve quando o guardado não fica negativo em nenhum mês até a última parcela do seguro
  *   (no mínimo 4 meses). O que acontece depois disso não é exigido.
- * - Todo lançamento manual de saída do Fluxo é um custo fixo: existe todo mês. A soma dos lançamentos
- *   do mês atual (ver fixedCostsFromFlow) sai em todos os meses, antes e depois da saída. No mês atual
- *   saem só os ainda não pagos. Sem nenhum lançamento manual, vale o valor informado no plano.
- * - Tudo o que está em Cartões é custo de cartão: as parcelas saem no mês de cada uma.
- * - A renda da nova atividade, se informada, entra fora dos meses de seguro (os dois não se somam).
  * - Faltar dinheiro antes da saída não bloqueia os meses seguintes: vira um aviso à parte.
+ * - newIncome, newIncomeDelay e reserveMonths ficam guardados no plano, mas não entram na conta.
  */
 export function careerProjection(plan: CareerPlan, banks: Bank[], months: CashflowMonth[] = [], withInsurance = hasInsurance(plan), nowPeriod = saoPauloPeriod()) {
   const fromFlow = fixedCostsFromFlow(months, nowPeriod);
@@ -85,28 +98,30 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
   /* Fim do mês atual, ainda trabalhando. */
   let available = cents(plan.savings) + workingMonth(nowPeriod);
   let employedLow = { period: nowPeriod, balance: available };
+  const extra = cents(plan.extraIncome ?? 0);
+  const candidates: CareerCandidate[] = [];
   let first: CareerCandidate | null = null;
   let best: CareerCandidate | null = null;
-  for (let offset = 1; offset <= 36 && !first; offset++) {
+  /* Depois de achar o primeiro mês, continua até completar a lista de saídas para comparar. */
+  for (let offset = 1; offset <= 36 && !(first && offset > EXIT_OPTIONS); offset++) {
     const exit = nowPeriod + offset;
-    const starting = available + cents(plan.severance);
-    let balance = starting, lowest = Infinity, lowestPeriod = exit;
+    let balance = available, lowest = Infinity, lowestPeriod = exit, extraNeeded = 0;
     const timeline: CareerMonth[] = [];
     for (let post = 0; post < coveredMonths; post++) {
       const benefit = insured && post >= plan.insuranceDelay && post < plan.insuranceDelay + plan.insuranceInstallments ? cents(plan.insuranceAmount) : 0;
-      // A hypothetical benefit is never combined with income from the new activity.
-      const income = !benefit && post >= plan.newIncomeDelay ? cents(plan.newIncome) : 0;
       const installments = installmentsIn(exit + post);
       const expenses = expensesIn(exit + post);
-      balance += benefit + income - expenses - installments;
+      balance += benefit + extra - expenses - installments;
+      extraNeeded = Math.max(extraNeeded, Math.ceil(-balance / (post + 1)));
       if (balance < lowest) { lowest = balance; lowestPeriod = exit + post; }
-      timeline.push({ period: exit + post, income: income / 100, insurance: benefit / 100, severance: post === 0 ? plan.severance : 0, expenses: expenses / 100, installments: installments / 100, balance: balance / 100 });
+      timeline.push({ period: exit + post, insurance: benefit / 100, extra: extra / 100, expenses: expenses / 100, installments: installments / 100, cost: (expenses + installments) / 100, balance: balance / 100 });
     }
-    const candidate = { period: exit, starting: starting / 100, lowest: lowest / 100, lowestPeriod, ending: balance / 100, timeline };
-    if (unknown === 0 && lowest >= 0) first = candidate;
+    const candidate = { period: exit, starting: available / 100, lowest: lowest / 100, lowestPeriod, ending: balance / 100, extraNeeded: extraNeeded / 100, timeline };
+    candidates.push(candidate);
+    if (!first && unknown === 0 && lowest >= 0) first = candidate;
     if (!best || candidate.lowest > best.lowest) best = candidate;
     available += workingMonth(exit);
-    if (available < employedLow.balance) employedLow = { period: exit, balance: available };
+    if (available < employedLow.balance && (!first || exit < first.period)) employedLow = { period: exit, balance: available };
   }
   const upcoming = Array.from({ length: 12 }, (_, index) => {
     const period = nowPeriod + index;
@@ -114,6 +129,8 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
   });
   return {
     first,
+    /** As próximas saídas possíveis, mês a mês, para comparar quanto extra falta em cada uma. */
+    options: unknown === 0 ? candidates.slice(0, EXIT_OPTIONS) : [],
     insured,
     /** Quantos meses depois da saída precisam fechar sem ficar negativo. */
     coveredMonths,
@@ -127,7 +144,7 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
     /** Este mês, ainda trabalhando: custos fixos ainda não pagos, parcelas e o que sobra da renda atual. */
     thisMonth: { expenses: fixedNow / 100, installments: installmentsIn(nowPeriod) / 100, surplus: workingMonth(nowPeriod) / 100 },
     /** Sem mês possível: a saída que chega mais perto, o mês mais apertado e quanto falta para não ficar negativo. */
-    closest: !first && best ? { period: best.period, lowest: best.lowest, lowestPeriod: best.lowestPeriod, shortfall: -best.lowest, timeline: best.timeline } : null,
+    closest: !first && best ? { ...best, shortfall: -best.lowest } : null,
     /** Continuando no trabalho até a saída: o mês em que o guardado fica mais baixo, se ficar negativo. */
     employedShortfall: employedLow.balance < 0 && (!first || employedLow.period < first.period) ? { period: employedLow.period, balance: employedLow.balance / 100 } : null,
   };
