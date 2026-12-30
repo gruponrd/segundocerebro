@@ -16,7 +16,7 @@ describe("projeção de mudança de trabalho", () => {
     expect(result.coveredMonths).toBe(4);
     expect(result.first).toMatchObject({ period: start + 3, starting: 10000, lowest: 2000, lowestPeriod: start + 6 });
     expect(result.first?.timeline).toHaveLength(4);
-    expect(result.first?.timeline[0]).toEqual({ period: start + 3, insurance: 0, extra: 0, expenses: 2000, installments: 0, cost: 2000, balance: 8000 });
+    expect(result.first?.timeline[0]).toEqual({ period: start + 3, insurance: 0, extra: 0, expenses: 2000, installments: 0, cost: 2000, balance: 8000, balanceWithoutInsurance: 8000 });
     expect(result.upcoming.slice(0, 3).map(month => month.amount)).toEqual([0, 0, 1000]);
     expect(result.upcoming[0]).toEqual({ period: start, amount: 0, expenses: 2000 });
     expect(result.fixedFromFlow).toBe(false);
@@ -69,6 +69,19 @@ describe("projeção de mudança de trabalho", () => {
     expect(careerProjection(plan, [late], [], false, start)).toMatchObject({ overdue: 1000, first: { period: start + 3, starting: 10000 } });
     const unknown = { ...bank, installments: [{ ...bank.installments[0], dueDate: "sem data" }] };
     expect(careerProjection(plan, [unknown], [], false, start)).toMatchObject({ unknown: 1, first: null });
+  });
+
+  it("o seguro é descontado do custo só nos meses com parcela, e a visão sem ele fica ao lado", () => {
+    /* Custo de 2.000 por mês e 1.000 de parcela em fevereiro; seguro de 2.000 de fevereiro a maio. */
+    const january = careerProjection({ ...insured, savings: 5000 }, [bank], [], true, start).options[0];
+    expect(january).toMatchObject({ period: start + 1, starting: 6000 });
+    expect(january.timeline.map(month => month.insurance)).toEqual([0, 2000, 2000, 2000, 2000]);
+    expect(january.timeline.map(month => month.cost - month.insurance)).toEqual([2000, 1000, 0, 0, 0]);
+    expect(january.timeline.map(month => month.balance)).toEqual([4000, 3000, 3000, 3000, 3000]);
+    expect(january.timeline.map(month => month.balanceWithoutInsurance)).toEqual([4000, 1000, -1000, -3000, -5000]);
+    /* Com a primeira parcela já no mês da saída, janeiro também é coberto. */
+    const early = careerProjection({ ...insured, savings: 5000, insuranceDelay: 0 }, [bank], [], true, start).options[0];
+    expect(early.timeline.map(month => month.cost - month.insurance)).toEqual([0, 1000, 0, 0]);
   });
 
   it("não usa a rescisão para pagar custos: ela não muda a data nem o saldo", () => {

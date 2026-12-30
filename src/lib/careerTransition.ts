@@ -24,8 +24,8 @@ export const MIN_COVERED_MONTHS = 4;
 /** Quantos meses de saída a página compara lado a lado. */
 export const EXIT_OPTIONS = 8;
 
-/** expenses: custos fixos do mês (as Saídas diretas dele no Fluxo); installments: lançamentos de Cartões; balance: sem a rescisão. */
-export interface CareerMonth { period: number; insurance: number; extra: number; expenses: number; installments: number; cost: number; balance: number }
+/** expenses: custos fixos do mês (as Saídas diretas dele no Fluxo); installments: lançamentos de Cartões; balance: o guardado no fim do mês, sem a rescisão; balanceWithoutInsurance: o mesmo, se o seguro não viesse. */
+export interface CareerMonth { period: number; insurance: number; extra: number; expenses: number; installments: number; cost: number; balance: number; balanceWithoutInsurance: number }
 export interface CareerCandidate {
   period: number;
   /** Guardado ao sair, sem a rescisão. */
@@ -130,16 +130,17 @@ export function careerProjection(plan: CareerPlan, banks: Bank[], months: Cashfl
   /* Depois de achar o primeiro mês, continua até completar a lista de saídas para comparar. */
   for (let offset = 1; offset <= 36 && !(first && offset > EXIT_OPTIONS); offset++) {
     const exit = nowPeriod + offset;
-    let balance = available, lowest = Infinity, lowestPeriod = exit, extraNeeded = 0;
+    let balance = available, uninsured = available, lowest = Infinity, lowestPeriod = exit, extraNeeded = 0;
     const timeline: CareerMonth[] = [];
     for (let post = 0; post < coveredMonths; post++) {
       const benefit = insured && post >= plan.insuranceDelay && post < plan.insuranceDelay + plan.insuranceInstallments ? cents(plan.insuranceAmount) : 0;
       const installments = installmentsIn(exit + post);
       const expenses = expensesIn(exit + post);
       balance += benefit + extra - expenses - installments;
+      uninsured += extra - expenses - installments;
       extraNeeded = Math.max(extraNeeded, Math.ceil(-balance / (post + 1)));
       if (balance < lowest) { lowest = balance; lowestPeriod = exit + post; }
-      timeline.push({ period: exit + post, insurance: benefit / 100, extra: extra / 100, expenses: expenses / 100, installments: installments / 100, cost: (expenses + installments) / 100, balance: balance / 100 });
+      timeline.push({ period: exit + post, insurance: benefit / 100, extra: extra / 100, expenses: expenses / 100, installments: installments / 100, cost: (expenses + installments) / 100, balance: balance / 100, balanceWithoutInsurance: uninsured / 100 });
     }
     const candidate = { period: exit, starting: available / 100, lowest: lowest / 100, lowestPeriod, ending: balance / 100, extraNeeded: extraNeeded / 100, timeline };
     candidates.push(candidate);
