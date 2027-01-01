@@ -60,6 +60,54 @@ it("aplica no LifeGame aberto a versão mais nova salva em outro dispositivo, se
   expect(screen.queryByText(/versão mais nova/)).not.toBeInTheDocument();
   expect(writes).not.toHaveBeenCalled();
 });
+const lifeKey = accountStorageKey("owner", "neuro-recovery-v1");
+const current = { startDate: "2026-12-31", startTime: "13:40", defeatedBosses: [], bestStreakDays: 12, claimedCoins: [] };
+const openGate = async () => { render(<PersonalModulesGate><p>Aplicação aberta</p></PersonalModulesGate>); expect(await screen.findByText("Aplicação aberta")).toBeInTheDocument(); };
+const lifeGameHere = () => JSON.parse(localStorage.getItem(lifeKey)!);
+it("num navegador com uma jornada antiga e recorde inflado, fica a jornada atual da conta, sem aviso", async () => {
+  const stale = { startDate: "2026-09-19T03:00:00.000Z", defeatedBosses: [], bestStreakDays: 104, claimedCoins: [1, 3] };
+  localStorage.setItem(lifeKey, JSON.stringify(stale));
+  rows.set("neuro-recovery-v1", { data: current, revision: "v1" });
+  await openGate();
+  expect(lifeGameHere()).toEqual(current);
+  expect(screen.queryByText(/Existem versões diferentes/)).not.toBeInTheDocument();
+  expect(writes).not.toHaveBeenCalled();
+  const backup = Object.keys(localStorage).find(key => key.startsWith("fin_lifegame_conflict_backup_owner_"))!;
+  expect(JSON.parse(localStorage.getItem(backup)!)).toMatchObject({ local: stale, cloud: current });
+});
+it("um navegador que ficou aberto na jornada antiga aceita o reinício feito em outro, mesmo depois de gravar recorde sozinho", async () => {
+  const shared = { startDate: "2026-12-18", startTime: "20:25", defeatedBosses: [], bestStreakDays: 12, claimedCoins: [1] };
+  localStorage.setItem(lifeKey, JSON.stringify(shared));
+  rows.set("neuro-recovery-v1", { data: shared, revision: "v1" });
+  await openGate();
+  const stopped = { startDate: null, defeatedBosses: [], bestStreakDays: 12, claimedCoins: [] };
+  rows.set("neuro-recovery-v1", { data: stopped, revision: "v2" });
+  writeAccountJson("owner", "neuro-recovery-v1", { ...shared, bestStreakDays: 13 });
+  await waitFor(() => expect(lifeGameHere()).toEqual(stopped));
+  expect(rows.get("neuro-recovery-v1")?.data).toEqual(stopped);
+  expect(screen.queryByText(/Existem versões diferentes/)).not.toBeInTheDocument();
+});
+it("o reinício feito aqui vai para a conta quando o outro navegador só atualizou o recorde", async () => {
+  const shared = { startDate: "2026-12-18", startTime: "20:25", defeatedBosses: [], bestStreakDays: 12, claimedCoins: [1] };
+  localStorage.setItem(lifeKey, JSON.stringify(shared));
+  rows.set("neuro-recovery-v1", { data: shared, revision: "v1" });
+  await openGate();
+  rows.set("neuro-recovery-v1", { data: { ...shared, bestStreakDays: 13 }, revision: "v2" });
+  writeAccountJson("owner", "neuro-recovery-v1", current);
+  await waitFor(() => expect(rows.get("neuro-recovery-v1")?.data).toEqual(current));
+  expect(lifeGameHere()).toEqual(current);
+  expect(screen.queryByText(/Existem versões diferentes/)).not.toBeInTheDocument();
+});
+it("quando não dá para saber qual vale, mantém as duas e oferece a escolha", async () => {
+  const stopped = { startDate: null, defeatedBosses: [], bestStreakDays: 12, claimedCoins: [] };
+  localStorage.setItem(lifeKey, JSON.stringify(stopped));
+  rows.set("neuro-recovery-v1", { data: current, revision: "v1" });
+  await openGate();
+  expect(screen.getByText(/Existem versões diferentes em LifeGame/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Escolher a versão do LifeGame" })).toBeInTheDocument();
+  expect(lifeGameHere()).toEqual(stopped);
+  expect(writes).not.toHaveBeenCalled();
+});
 it("pede para recarregar um módulo aberto que não relê os dados, sem acusar conflito", async () => {
   const key = accountStorageKey("owner", "fin_wishes_v1");
   localStorage.setItem(key, '[{"id":"one"}]');

@@ -4,6 +4,12 @@ export const SYNCED_MODULE_KEYS = ["fin_wishes_v1", "fin_dreamboard", "neuro-rec
 export type ModuleKey = typeof SYNCED_MODULE_KEYS[number];
 export type SyncDecision = "equal" | "upload" | "download" | "conflict" | "empty";
 
+/** Digest and contents of the last copy this device and the cloud shared. */
+export const moduleCheckpointKey = (userId: string, key: ModuleKey) => `fin_module_sync_${userId}_${key}`;
+export const moduleBaseKey = (userId: string, key: ModuleKey) => `fin_module_base_${userId}_${key}`;
+/** Each time two LifeGame copies become one, both originals stay on the device. */
+export const lifeGameBackupKey = (userId: string) => `fin_lifegame_conflict_backup_${userId}_${crypto.randomUUID()}`;
+
 // Compare object contents rather than Postgres's JSON key order.
 function canonical(value: Json): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;

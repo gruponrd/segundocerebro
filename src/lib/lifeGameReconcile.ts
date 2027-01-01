@@ -1,19 +1,57 @@
 import type { Json } from "@/integrations/supabase/types";
-import { validJourneyDate } from "@/lib/lifeGameDates";
+import { journeyDate, journeyStartInstant } from "@/lib/lifeGameDates";
 
-/** Resolve only fields whose meaning is known; refuse to discard unfamiliar conflicts. */
-export function mergeLifeGameCopies(local: unknown, remote: unknown, date: string): Json {
-  if (!validJourneyDate(date) || !local || !remote || typeof local !== "object" || typeof remote !== "object" || Array.isArray(local) || Array.isArray(remote)) throw new Error("Não foi possível validar as cópias do LifeGame.");
-  const left = local as Record<string, unknown>, right = remote as Record<string, unknown>;
-  const special = new Set(["startDate", "defeatedBosses", "bestStreakDays", "claimedCoins"]);
-  const result: Record<string, Json> = {};
-  for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) {
-    if (special.has(key)) continue;
-    if (key in left && key in right && JSON.stringify(left[key]) !== JSON.stringify(right[key])) throw new Error("As cópias contêm informações diferentes que precisam de revisão manual.");
-    result[key] = (key in left ? left[key] : right[key]) as Json;
+export interface LifeGameCopy {
+  startDate: string | null;
+  startTime?: string;
+  defeatedBosses: string[];
+  bestStreakDays: number;
+  claimedCoins?: number[];
+}
+const KNOWN_FIELDS = new Set(["startDate", "startTime", "defeatedBosses", "bestStreakDays", "claimedCoins"]);
+
+export function isLifeGameCopy(value: unknown): value is LifeGameCopy {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const copy = value as Record<string, unknown>;
+  return (copy.startDate === null || (typeof copy.startDate === "string" && journeyDate(copy.startDate) !== null))
+    && (copy.startTime === undefined || typeof copy.startTime === "string")
+    && Array.isArray(copy.defeatedBosses) && copy.defeatedBosses.every(item => typeof item === "string")
+    && typeof copy.bestStreakDays === "number" && Number.isFinite(copy.bestStreakDays)
+    && (copy.claimedCoins === undefined || (Array.isArray(copy.claimedCoins) && copy.claimedCoins.every(item => Number.isInteger(item) && item >= 0)));
+}
+
+const startDay = (copy: LifeGameCopy) => copy.startDate === null ? null : journeyDate(copy.startDate);
+const startInstant = (copy: LifeGameCopy) => copy.startDate === null ? null : journeyStartInstant(copy.startDate, copy.startTime ?? "00:00");
+/** Older copies have no time, so a missing one does not make it another journey. */
+const sameJourney = (a: LifeGameCopy, b: LifeGameCopy) => startDay(a) === startDay(b)
+  && (a.startTime === undefined || b.startTime === undefined || a.startTime === b.startTime);
+const union = <T,>(a: T[], b: T[]) => [...new Set([...a, ...b])];
+
+/**
+ * Decide which journey is current when this device and the cloud both changed.
+ * An open page keeps raising the record of whatever journey it holds, so a device left
+ * behind looks edited and its record is inflated: a journey that lost never sets the record.
+ * `base` is the last copy both sides shared. Returns null when only the user can tell.
+ */
+export function resolveLifeGameCopies(local: unknown, cloud: unknown, base: unknown): Json | null {
+  if (!isLifeGameCopy(local) || !isLifeGameCopy(cloud)) return null;
+  const left = local as unknown as Record<string, Json>, right = cloud as unknown as Record<string, Json>;
+  for (const key of union(Object.keys(left), Object.keys(right))) {
+    if (!KNOWN_FIELDS.has(key) && JSON.stringify(left[key]) !== JSON.stringify(right[key])) return null;
   }
-  const bosses = (value: unknown) => Array.isArray(value) && value.every(item => typeof item === "string");
-  const coins = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(item => Number.isInteger(item) && item >= 0));
-  if (!bosses(left.defeatedBosses) || !bosses(right.defeatedBosses) || !coins(left.claimedCoins) || !coins(right.claimedCoins) || typeof left.bestStreakDays !== "number" || typeof right.bestStreakDays !== "number" || !Number.isFinite(left.bestStreakDays) || !Number.isFinite(right.bestStreakDays)) throw new Error("As cópias precisam de revisão manual antes de serem sincronizadas.");
-  return { ...result, startDate: date, defeatedBosses: [...new Set([...(left.defeatedBosses as string[]), ...(right.defeatedBosses as string[])])], bestStreakDays: Math.max(left.bestStreakDays as number, right.bestStreakDays as number), claimedCoins: [...new Set([...((left.claimedCoins ?? []) as number[]), ...((right.claimedCoins ?? []) as number[])])].sort((a, b) => a - b) };
+  if (sameJourney(local, cloud)) {
+    return {
+      ...left, ...right,
+      defeatedBosses: union(local.defeatedBosses, cloud.defeatedBosses),
+      bestStreakDays: Math.max(local.bestStreakDays, cloud.bestStreakDays),
+      claimedCoins: union(local.claimedCoins ?? [], cloud.claimedCoins ?? []).sort((a, b) => a - b),
+    };
+  }
+  if (isLifeGameCopy(base)) {
+    if (sameJourney(local, base)) return right;
+    if (sameJourney(cloud, base)) return left;
+  }
+  const localStart = startInstant(local), cloudStart = startInstant(cloud);
+  if (localStart === null || cloudStart === null || localStart === cloudStart) return null;
+  return cloudStart > localStart ? right : { ...left, bestStreakDays: Math.max(local.bestStreakDays, cloud.bestStreakDays) };
 }

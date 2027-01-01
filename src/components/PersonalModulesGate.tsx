@@ -3,7 +3,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { accountStorageKey } from "@/lib/accountStorage";
 import { isPreviewMode } from "@/lib/previewMode";
-import { decideModuleSync, moduleDigest, SYNCED_MODULE_KEYS, type ModuleKey } from "@/lib/personalModuleSync";
+import { resolveLifeGameCopies } from "@/lib/lifeGameReconcile";
+import { decideModuleSync, lifeGameBackupKey, moduleBaseKey, moduleCheckpointKey, moduleDigest, SYNCED_MODULE_KEYS, type ModuleKey } from "@/lib/personalModuleSync";
 import type { Json } from "@/integrations/supabase/types";
 import { LifeGameConflictResolver } from "./LifeGameConflictResolver";
 import { WorkspaceLoading } from "./WorkspaceLoading";
@@ -30,8 +31,34 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
     const pending = new Set<ModuleKey>();
     const conflictKeys = new Set<ModuleKey>();
     const updateKeys = new Set<ModuleKey>();
-    const checkpointKey = (key: ModuleKey) => `fin_module_sync_${id}_${key}`;
-    const saveCheckpoint = (key: ModuleKey, digest: string) => localStorage.setItem(checkpointKey(key), digest);
+    const saveCheckpoint = (key: ModuleKey, digest: string, raw: string) => {
+      localStorage.setItem(moduleCheckpointKey(id, key), digest);
+      if (key === "neuro-recovery-v1") localStorage.setItem(moduleBaseKey(id, key), raw);
+    };
+    /** Both sides changed: keep the current journey instead of asking on every browser. Returns false when only the user can tell. */
+    const settleLifeGame = async (localRaw: string, row: { data: Json; revision: string }, remoteHash: string, checkpoint: string | null) => {
+      const key = "neuro-recovery-v1" as const;
+      const storageKey = accountStorageKey(id, key);
+      const baseRaw = localStorage.getItem(moduleBaseKey(id, key));
+      const base = baseRaw !== null && await moduleDigest(baseRaw) === checkpoint ? JSON.parse(baseRaw) as Json : null;
+      const settled = resolveLifeGameCopies(JSON.parse(localRaw), row.data, base);
+      if (settled === null) return false;
+      const raw = JSON.stringify(settled);
+      const digest = await moduleDigest(raw);
+      if (!active) return true;
+      if (localStorage.getItem(storageKey) !== localRaw) { pending.add(key); return true; }
+      localStorage.setItem(lifeGameBackupKey(id), JSON.stringify({ local: JSON.parse(localRaw), cloud: row.data, cloudRevision: row.revision }));
+      if (digest !== remoteHash) {
+        const { data, error } = await supabase.from("personal_module_data").update({ data: settled, revision: crypto.randomUUID(), updated_at: new Date().toISOString() }).eq("user_id", id).eq("module_key", key).eq("revision", row.revision).select("revision").maybeSingle();
+        if (error) throw error;
+        if (!active) return true;
+        if (!data || localStorage.getItem(storageKey) !== localRaw) { pending.add(key); return true; }
+      }
+      localStorage.setItem(storageKey, raw);
+      saveCheckpoint(key, digest, raw);
+      window.dispatchEvent(new StorageEvent("storage", { key: storageKey }));
+      return true;
+    };
     const reconcile = async (key: ModuleKey) => {
       const storageKey = accountStorageKey(id, key);
       const { data: row, error } = await supabase.from("personal_module_data").select("data,revision").eq("user_id", id).eq("module_key", key).maybeSingle();
@@ -42,9 +69,15 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
       const localHash = localRaw === null ? null : await moduleDigest(localRaw);
       const remoteHash = remoteRaw === null ? null : await moduleDigest(remoteRaw);
       if (!active) return;
-      const decision = decideModuleSync(localHash, remoteHash, localStorage.getItem(checkpointKey(key)));
-      if (decision === "conflict") { conflictKeys.add(key); updateKeys.delete(key); return; }
-      if (decision === "equal") { if (localHash) saveCheckpoint(key, localHash); conflictKeys.delete(key); updateKeys.delete(key); return; }
+      const checkpoint = localStorage.getItem(moduleCheckpointKey(id, key));
+      const decision = decideModuleSync(localHash, remoteHash, checkpoint);
+      if (decision === "conflict") {
+        updateKeys.delete(key);
+        if (key === "neuro-recovery-v1" && localRaw !== null && row && await settleLifeGame(localRaw, row, remoteHash!, checkpoint)) conflictKeys.delete(key);
+        else conflictKeys.add(key);
+        return;
+      }
+      if (decision === "equal") { if (localHash) saveCheckpoint(key, localHash, localRaw!); conflictKeys.delete(key); updateKeys.delete(key); return; }
       if (decision === "empty") { conflictKeys.delete(key); updateKeys.delete(key); return; }
       if (decision === "download") {
         // This device is unchanged since the last sync, so the cloud copy is simply newer.
@@ -55,7 +88,7 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
         if (initialized && !LIVE_RELOAD_KEYS.includes(key)) { updateKeys.add(key); return; }
         if (localStorage.getItem(storageKey) !== localRaw) { pending.add(key); return; }
         localStorage.setItem(storageKey, remoteRaw!);
-        saveCheckpoint(key, remoteHash!);
+        saveCheckpoint(key, remoteHash!, remoteRaw!);
         updateKeys.delete(key);
         window.dispatchEvent(new StorageEvent("storage", { key: storageKey }));
         return;
@@ -72,7 +105,7 @@ export function PersonalModulesGate({ children }: { children: ReactNode }) {
         throw result.error;
       }
       if (!result.data) { pending.add(key); return; }
-      saveCheckpoint(key, localHash!);
+      saveCheckpoint(key, localHash!, localRaw);
       conflictKeys.delete(key);
       if (localStorage.getItem(storageKey) !== localRaw) pending.add(key);
     };

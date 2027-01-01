@@ -3,39 +3,48 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { accountStorageKey } from "@/lib/accountStorage";
 
-const { cloud, saved, mutate } = vi.hoisted(() => ({ cloud: { data: { startDate: "2026-10-31", defeatedBosses: ["b2"], bestStreakDays: 3, claimedCoins: [3] }, revision: "original" }, saved: vi.fn(), mutate: { conflict: false } }));
+const { cloud, saved, mutate } = vi.hoisted(() => ({ cloud: { data: { startDate: "2026-12-31", startTime: "13:40", defeatedBosses: ["b2"], bestStreakDays: 12, claimedCoins: [3] }, revision: "original" }, saved: vi.fn(), mutate: { conflict: false } }));
 vi.mock("@/lib/previewMode", () => ({ isAccountPreview: false }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { id: "owner" } } }) }, from: () => ({
   select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: cloud, error: null }) }) }) }),
   update: (value: unknown) => ({ eq: () => ({ eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => { if (mutate.conflict) return { data: null, error: null }; saved(value); return { data: { revision: "new" }, error: null }; } }) }) }) }) }),
 }) } }));
 import { LifeGameConflictResolver } from "./LifeGameConflictResolver";
-beforeEach(() => { localStorage.clear(); saved.mockReset(); mutate.conflict = false; Object.defineProperty(globalThis.crypto, "subtle", { value: webcrypto.subtle, configurable: true }); });
+
+const key = accountStorageKey("owner", "neuro-recovery-v1");
+const local = { startDate: null, defeatedBosses: ["b1"], bestStreakDays: 9, claimedCoins: [1] };
+const here = () => JSON.parse(localStorage.getItem(key)!);
+beforeEach(() => { localStorage.clear(); localStorage.setItem(key, JSON.stringify(local)); saved.mockReset(); mutate.conflict = false; Object.defineProperty(globalThis.crypto, "subtle", { value: webcrypto.subtle, configurable: true }); });
 afterEach(cleanup);
-it("guarda as duas cópias e salva a data escolhida preservando conquistas", async () => {
-  const local = { startDate: "2026-10-29", defeatedBosses: ["b1"], bestStreakDays: 9, claimedCoins: [1] };
-  localStorage.setItem(accountStorageKey("owner", "neuro-recovery-v1"), JSON.stringify(local));
-  const done = vi.fn();
+const openChoices = async (done = vi.fn()) => {
   render(<LifeGameConflictResolver userId="owner" onResolved={done} />);
-  fireEvent.click(screen.getByRole("button", { name: "Corrigir data do LifeGame" }));
-  fireEvent.change(screen.getByLabelText("Data correta do LifeGame"), { target: { value: "2026-10-31" } });
-  fireEvent.click(screen.getByRole("button", { name: "Salvar data e sincronizar" }));
+  fireEvent.click(screen.getByRole("button", { name: "Escolher a versão do LifeGame" }));
+  await screen.findByRole("button", { name: "Usar a da conta" });
+  return done;
+};
+it("mostra as duas versões e usa a da conta mesmo com horários diferentes, guardando a outra", async () => {
+  const done = await openChoices();
+  expect(screen.getByText(/sem jornada em andamento, recorde de 9 dias/)).toBeInTheDocument();
+  expect(screen.getByText(/início em 31\/12\/2026 às 13:40, recorde de 12 dias/)).toBeInTheDocument();
+  expect(here()).toEqual(local);
+  fireEvent.click(screen.getByRole("button", { name: "Usar a da conta" }));
   await waitFor(() => expect(done).toHaveBeenCalledOnce());
-  const result = JSON.parse(localStorage.getItem(accountStorageKey("owner", "neuro-recovery-v1"))!);
-  expect(result).toEqual({ startDate: "2026-10-31", defeatedBosses: ["b1", "b2"], bestStreakDays: 9, claimedCoins: [1, 3] });
-  expect(saved).toHaveBeenCalledOnce();
-  const backupKey = Object.keys(localStorage).find(key => key.startsWith("fin_lifegame_conflict_backup_owner_"))!;
-  expect(JSON.parse(localStorage.getItem(backupKey)!).local).toEqual(local);
+  expect(here()).toEqual(cloud.data);
+  const backup = Object.keys(localStorage).find(item => item.startsWith("fin_lifegame_conflict_backup_owner_"))!;
+  expect(JSON.parse(localStorage.getItem(backup)!)).toMatchObject({ local, cloud: cloud.data });
 });
-it("não substitui a cópia local se a nuvem mudar durante a confirmação", async () => {
-  const local = { startDate: "2026-10-29", defeatedBosses: [], bestStreakDays: 3, claimedCoins: [] };
-  localStorage.setItem(accountStorageKey("owner", "neuro-recovery-v1"), JSON.stringify(local));
+it("usa a deste dispositivo e envia para a conta", async () => {
+  const done = await openChoices();
+  fireEvent.click(screen.getByRole("button", { name: "Usar a deste dispositivo" }));
+  await waitFor(() => expect(done).toHaveBeenCalledOnce());
+  expect(saved.mock.calls[0][0]).toMatchObject({ data: local });
+  expect(here()).toEqual(local);
+});
+it("não substitui a cópia local se a conta mudar durante a confirmação", async () => {
+  const done = await openChoices();
   mutate.conflict = true;
-  render(<LifeGameConflictResolver userId="owner" onResolved={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: "Corrigir data do LifeGame" }));
-  fireEvent.change(screen.getByLabelText("Data correta do LifeGame"), { target: { value: "2026-10-31" } });
-  fireEvent.click(screen.getByRole("button", { name: "Salvar data e sincronizar" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("cópia da nuvem mudou");
-  expect(JSON.parse(localStorage.getItem(accountStorageKey("owner", "neuro-recovery-v1"))!)).toEqual(local);
-  expect(saved).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Usar a da conta" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("versão da conta mudou");
+  expect(here()).toEqual(local);
+  expect(done).not.toHaveBeenCalled();
 });
